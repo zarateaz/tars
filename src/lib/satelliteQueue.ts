@@ -27,6 +27,8 @@ export interface SatelliteTelemetry {
   ramTotalMb: number;
   batteryPct?: number;
   tvConnected: boolean;
+  /** on | standby | off | unauthorized | no_adb | unknown */
+  tvState?: string;
   lanUrl?: string;
   lastHeartbeat: string;
 }
@@ -72,12 +74,46 @@ export function enqueueSatelliteCommand(action: string, payload?: Record<string,
   return cmd;
 }
 
+/** Antigüedad máxima de una orden: si la laptop estuvo apagada, un "apaga la TV" de hace
+ *  horas no debe ejecutarse al volver. */
+const COMMAND_TTL_MS = 2 * 60 * 1000;
+
 export function drainSatelliteCommands(): SatelliteCommand[] {
   const queue = readJson<SatelliteCommand[]>(SATELLITE_QUEUE_FILE, []);
-  if (queue.length > 0) {
-    writeJson(SATELLITE_QUEUE_FILE, []);
-  }
-  return queue;
+  if (queue.length === 0) return [];
+  writeJson(SATELLITE_QUEUE_FILE, []);
+  const limit = Date.now() - COMMAND_TTL_MS;
+  return queue.filter((c) => new Date(c.createdAt).getTime() >= limit);
+}
+
+/* ---------- Avisos satélite → teléfono (p. ej. "no pude prender la TV") ---------- */
+const SATELLITE_NOTICES_FILE = path.join(ROOT, "satellite_notices.json");
+
+export interface SatelliteNotice {
+  id: string;
+  text: string;
+  ok: boolean;
+  createdAt: string;
+}
+
+export function pushSatelliteNotice(text: string, ok: boolean): void {
+  const list = readJson<SatelliteNotice[]>(SATELLITE_NOTICES_FILE, []);
+  list.push({
+    id: `ntc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    text: text.slice(0, 300),
+    ok,
+    createdAt: new Date().toISOString(),
+  });
+  writeJson(SATELLITE_NOTICES_FILE, list.slice(-10));
+}
+
+/** Avisos de los últimos 5 minutos; se vacían al entregarlos al teléfono. */
+export function drainSatelliteNotices(): SatelliteNotice[] {
+  const list = readJson<SatelliteNotice[]>(SATELLITE_NOTICES_FILE, []);
+  if (list.length === 0) return [];
+  writeJson(SATELLITE_NOTICES_FILE, []);
+  const limit = Date.now() - 5 * 60 * 1000;
+  return list.filter((n) => new Date(n.createdAt).getTime() >= limit);
 }
 
 export function saveSatelliteTelemetry(telemetry: SatelliteTelemetry): void {

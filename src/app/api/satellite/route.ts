@@ -5,6 +5,7 @@ import {
   saveSatelliteTelemetry,
   getSatelliteTelemetry,
   enqueueSatelliteCommand,
+  pushSatelliteNotice,
 } from "@/lib/satelliteQueue";
 import { wantedSources, isInteractive, storeFrame, storeStatus } from "@/lib/liveRelay";
 
@@ -49,6 +50,12 @@ export async function POST(req: Request) {
       if (!body.frame.image) return NextResponse.json({ success: true });
       const ok = storeFrame(String(body.frame.source || ""), String(body.frame.image || ""), Number(body.frame.width) || 0, Number(body.frame.height) || 0);
       return NextResponse.json({ success: ok });
+    }
+
+    // 1c. Resultado de una orden (p. ej. la TV no prendió) para avisar al teléfono
+    if (body.notice && typeof body.notice === "object" && body.notice.text) {
+      pushSatelliteNotice(String(body.notice.text), Boolean(body.notice.ok));
+      return NextResponse.json({ success: true });
     }
 
     // 2. If enqueueing a new command from external source or web UI

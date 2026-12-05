@@ -30,7 +30,7 @@ if os.path.exists(BUILD_DIR):
 
 shutil.copytree(BASE_DIR, BUILD_DIR, ignore=shutil.ignore_patterns("*.bak", "*.keystore"))
 
-# Inject DeepSeek key into staged hud.html only
+# Limpia el marcador de la key en el hud.html de la APK (la key NO se incrusta)
 staged_hud = os.path.join(BUILD_DIR, "assets", "hud.html")
 with open(staged_hud, "r", encoding="utf-8") as f:
     hud_content = f.read()

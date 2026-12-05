@@ -92,7 +92,10 @@ export async function POST(req: Request) {
 
     // Nube: el mouse/teclado/TV se ejecutan en la laptop vía satélite
     if (IS_CLOUD) {
-      const allowed = ["move", "click", "rclick", "scroll", "type", "key", "dpad", "tap", "touch_start", "sync_cursor"];
+      const allowed = ["move", "click", "rclick", "scroll", "type", "key", "dpad", "tap", "longpress", "power", "keys", "touch_start", "sync_cursor"];
+      if ((action === "longpress" || action === "power" || action === "keys") && target !== "tv") {
+        return NextResponse.json({ success: false, error: "Solo para la TV" }, { status: 400 });
+      }
       if (!allowed.includes(action)) {
         return NextResponse.json({ success: false, error: "Acción de entrada no válida" }, { status: 400 });
       }
@@ -109,6 +112,12 @@ export async function POST(req: Request) {
         text: typeof body.text === "string" ? body.text.slice(0, 500) : undefined,
         x: body.x !== undefined ? Number(body.x) : undefined,
         y: body.y !== undefined ? Number(body.y) : undefined,
+        xNorm: body.xNorm !== undefined ? Number(body.xNorm) : undefined,
+        yNorm: body.yNorm !== undefined ? Number(body.yNorm) : undefined,
+        keys: Array.isArray(body.keys)
+          ? body.keys.slice(0, 15).map((k: unknown) => String(k).slice(0, 32))
+          : undefined,
+        state: body.state === "off" ? "off" : body.state === "on" ? "on" : undefined,
       });
       return NextResponse.json({ success: true, queued: true });
     }

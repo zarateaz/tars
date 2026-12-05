@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSatelliteTelemetry } from "@/lib/satelliteQueue";
+import { getSatelliteTelemetry, drainSatelliteNotices } from "@/lib/satelliteQueue";
 import { IS_CLOUD } from "@/lib/system";
 import fs from "fs";
 import os from "os";
@@ -246,9 +246,12 @@ export async function POST(req: Request) {
       phoneTelemetry: loadPhoneTelemetry(),
       proximityGuardian: isProximityGuardianEnabled(),
       pendingPhoneCommands: drainPhoneCommands(),
+      satelliteNotices: drainSatelliteNotices(),
       globalEndpoints: getGlobalEndpoints(),
       // Para el "modo casa": URL local del satélite (el teléfono la prueba solo si está en Wi-Fi)
-      satellite: satFresh && sat ? { lanUrl: sat.lanUrl || null, hostname: sat.hostname, online: true } : { online: false },
+      satellite: satFresh && sat
+        ? { lanUrl: sat.lanUrl || null, hostname: sat.hostname, online: true, tvState: sat.tvState || (sat.tvConnected ? "on" : "off") }
+        : { online: false, tvState: "unknown" },
     });
   } catch (err) {
     return NextResponse.json({ success: false, error: String(err) }, { status: 500 });

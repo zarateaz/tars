@@ -700,6 +700,26 @@
     margin-bottom: 8px;
     box-shadow: inset 0 0 28px rgba(0, 180, 255, 0.18);
   }
+  /* ---- TOUCHPAD DE LA TV ---- */
+  .tvpad-status {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 10.5px; font-weight: bold; letter-spacing: 1px; color: var(--cyan);
+    border: 1px solid rgba(0, 240, 255, 0.35); border-radius: 10px; padding: 7px 9px; margin-bottom: 8px;
+    background: rgba(2, 10, 28, 0.7);
+  }
+  .tvpad-status.on { border-color: var(--green); color: #b8ffe8; }
+  .tvpad-status.warn { border-color: #ffaa00; color: #ffd27a; }
+  .tvpad-status.off { border-color: var(--danger); color: #ffb3c9; }
+  .tvpad-area { position: relative; height: 260px; user-select: none; -webkit-user-select: none; }
+  .tvpad-area.err { border-color: var(--danger); box-shadow: inset 0 0 34px rgba(255, 42, 109, 0.35); }
+  .tvpad-arrow {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 64px; color: var(--cyan); opacity: 0; pointer-events: none;
+    text-shadow: 0 0 18px rgba(0, 240, 255, 0.9); transition: opacity 0.18s ease-out;
+  }
+  .tvpad-arrow.show { opacity: 0.85; transition: none; }
+  .tvpad-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+  .tvpad-grid .tv-btn { padding: 11px 2px; font-size: 10px; }
   .section-title {
     font-size: 10px;
     color: var(--cyan);
@@ -1188,7 +1208,7 @@
       <button class="tv-btn" onclick="sendToLaptop('abre youtube en la tv')">▶ YOUTUBE TV</button>
       <button class="tv-btn ok" onclick="sendToLaptop('proyecta el hud en la tv')">💠 PROYECTAR HUD</button>
       <button class="tv-btn" onclick="sendToLaptop('cambia el fondo de la tv')">🌌 FONDO CYBER</button>
-      <button class="tv-btn ok" onclick="closeModals();openTrackpadModal('tv')">📺 VER PANTALLA TV</button>
+      <button class="tv-btn ok" onclick="closeModals();openTrackpadModal('tvpad')">🕹️ CONTROL TV</button>
     </div>
   </div>
 
@@ -1198,7 +1218,8 @@
       <div class="brand-title">🎮 TRACKPAD & ESCRITORIO EN VIVO</div>
       <button class="tac-btn" style="padding:6px 12px" onclick="closeModals()">CERRAR ✕</button>
     </div>
-    <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:5px; margin-bottom:8px;">
+    <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; margin-bottom:8px;">
+      <button class="tv-btn" id="tpBtnTvPad" style="padding:8px 1px;font-size:8.5px" onclick="setTrackpadMode('tvpad')">🕹️ CONTROL TV</button>
       <button class="tv-btn ok" id="tpBtnTouch" style="padding:8px 2px;font-size:9.5px" onclick="setTrackpadMode('touch')">🎮 TRACKPAD</button>
       <button class="tv-btn" id="tpBtnScreen" style="padding:8px 2px;font-size:9.5px" onclick="setTrackpadMode('screen')">🖥️ PANTALLA PC</button>
       <button class="tv-btn" id="tpBtnTv" style="padding:8px 2px;font-size:9.5px" onclick="setTrackpadMode('tv')">📺 SMART TV</button>
@@ -1207,10 +1228,38 @@
     <div id="liveScreenWrap" style="display:none;position:relative;width:100%;height:220px;border:2px solid var(--cyan);border-radius:12px;overflow:hidden;background:#000;margin-bottom:8px;">
       <img id="liveScreenImg" style="width:100%;height:100%;object-fit:fill;cursor:crosshair;" onclick="onLiveScreenTap(event)" alt="" />
     </div>
+    <div id="tvPadWrap" style="display:none">
+      <div class="tvpad-status" id="tvPadStatus"><span id="tvPadStatusText">⚪ CONSULTANDO LA TV...</span><span id="tvPadNet" style="opacity:.7;font-size:9px"></span></div>
+      <div class="trackpad-area tvpad-area" id="tvPadArea">
+        <div>[ DESLIZA = FLECHAS · TOCA = OK ]</div>
+        <div style="font-size:9px;margin-top:6px;opacity:0.75">MANTÉN = OPCIONES · 2 DEDOS = ATRÁS</div>
+        <div class="tvpad-arrow" id="tvPadArrow"></div>
+      </div>
+      <div class="tvpad-grid">
+        <button class="tv-btn" onclick="tvPadKey('back')">⟵ ATRÁS</button>
+        <button class="tv-btn" onclick="tvPadKey('home')">⌂ INICIO</button>
+        <button class="tv-btn" onclick="tvPadKey('menu')">☰ MENÚ</button>
+        <button class="tv-btn" onclick="tvPadKey('playpause')">⏯ PLAY</button>
+        <button class="tv-btn" onclick="tvPadKey('rewind')">⏪</button>
+        <button class="tv-btn" onclick="tvPadKey('forward')">⏩</button>
+        <button class="tv-btn" onclick="tvPadKey('mute')">🔇 MUTE</button>
+        <button class="tv-btn" onclick="tvPadKey('search')">🔍</button>
+        <button class="tv-btn" onclick="tvPadKey('voldown')">🔉 VOL −</button>
+        <button class="tv-btn" onclick="tvPadKey('volup')">🔊 VOL +</button>
+        <button class="tv-btn ok" onclick="tvPadPower('on')">⏻ PRENDER</button>
+        <button class="tv-btn danger" onclick="tvPadPower('off')">⏻ APAGAR</button>
+      </div>
+      <div style="display:flex; gap:6px; margin-bottom:6px;">
+        <input type="text" id="tvPadTypeInput" class="cmd-input" placeholder="Escribir en la TV (búsquedas)..." />
+        <button class="send-btn" onclick="tvPadType()">ESCRIBIR</button>
+        <button class="send-btn" style="padding:0 10px" onclick="tvPadKey('del')">⌫</button>
+      </div>
+    </div>
     <div class="trackpad-area" id="trackpadArea">
       <div>[ DESLIZA EL DEDO PARA MOVER EL CURSOR ]</div>
       <div style="font-size:9px;margin-top:6px;opacity:0.75">TOQUE RÁPIDO = CLIC IZQUIERDO</div>
     </div>
+    <div id="pcControls">
     <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:8px;">
       <button class="tv-btn" style="padding:10px 4px;font-size:10px" onclick="remoteInput({action:'click'})">CLIC IZQ</button>
       <button class="tv-btn" style="padding:10px 4px;font-size:10px" onclick="remoteInput({action:'rclick'})">CLIC DER</button>
@@ -1227,6 +1276,7 @@
       <button class="chip" onclick="remoteInput({action:'key',key:'space'})">ESPACIO</button>
       <button class="chip" onclick="remoteInput({action:'key',key:'Escape'})">ESC</button>
       <button class="chip" onclick="closeModals();openMemoryModal()">🧠 RED / TAILSCALE</button>
+    </div>
     </div>
   </div>
 
@@ -1730,6 +1780,12 @@ async function syncWithLaptop(manual = false) {
     if (typeof data.proximityGuardian === "boolean") {
       proximityRadarEnabled = data.proximityGuardian;
       updateProximityButtonUI();
+    }
+    if (data.satellite && data.satellite.tvState && !directLan) setTvPadState(data.satellite.tvState, "nube");
+    if (Array.isArray(data.satelliteNotices)) {
+      for (const n of data.satelliteNotices) {
+        if (n && n.text) finishLocalInteraction((n.ok ? "✅ " : "⚠️ ") + String(n.text), false);
+      }
     }
     if (Array.isArray(data.pendingPhoneCommands)) {
       for (const pc of data.pendingPhoneCommands) {
@@ -2536,6 +2592,19 @@ function setTrackpadMode(mode) {
   const bS = document.getElementById("tpBtnScreen");
   const bTv = document.getElementById("tpBtnTv");
   const bW = document.getElementById("tpBtnWebcam");
+  const bP = document.getElementById("tpBtnTvPad");
+  if (bP) bP.className = "tv-btn" + (trackpadMode === "tvpad" ? " ok" : "");
+  const padWrap = document.getElementById("tvPadWrap");
+  const pcCtl = document.getElementById("pcControls");
+  if (padWrap) padWrap.style.display = trackpadMode === "tvpad" ? "block" : "none";
+  if (pcCtl) pcCtl.style.display = trackpadMode === "tvpad" ? "none" : "block";
+  if (trackpadMode === "tvpad") {
+    for (const b of [bT, bS, bTv, bW]) if (b) b.className = "tv-btn";
+    if (tpWrap) tpWrap.style.display = "none";
+    if (liveWrap) liveWrap.style.display = "none";
+    tvPadStatusLoop();
+    return;
+  }
   if (bT) bT.className = "tv-btn" + (trackpadMode === "touch" ? " ok" : "");
   if (bS) bS.className = "tv-btn" + (trackpadMode === "screen" ? " ok" : "");
   if (bTv) bTv.className = "tv-btn" + (trackpadMode === "tv" ? " ok" : "");
@@ -2576,7 +2645,7 @@ function setLiveStatus(text, action) {
   st.style.display = text ? "block" : "none";
 }
 async function fetchLiveVisionFrame() {
-  if (!isLaptopOnline || trackpadMode === "touch" || isFetchingVision) return;
+  if (!isLaptopOnline || trackpadMode === "touch" || trackpadMode === "tvpad" || isFetchingVision) return;
   isFetchingVision = true;
   try {
     const src = trackpadMode === "tv" ? "tv" : (trackpadMode === "webcam" ? "webcam" : "screen");
@@ -2606,7 +2675,7 @@ async function fetchLiveVisionFrame() {
 }
 
 async function pollLiveVisionLoop() {
-  if (trackpadMode === "touch") return;
+  if (trackpadMode === "touch" || trackpadMode === "tvpad") return;
   const modal = document.getElementById("trackpadModal");
   if (!modal || !modal.classList.contains("open")) return;
   await fetchLiveVisionFrame();
@@ -2803,6 +2872,202 @@ async function remoteInput(payload) {
     });
   } catch (e) {}
 }
+
+/* ---------------- TOUCHPAD DE LA TV ----------------
+ * Android TV se maneja por foco (flechas + OK), no con cursor: deslizar = flechas.
+ * Las órdenes salen EN ORDEN y una a la vez; las flechas que se acumulan mientras tanto
+ * viajan juntas en un solo lote ("keys"), así nada se pierde ni se desordena. */
+const TVPAD_STEP = 44;           // px de deslizamiento por cada flecha
+const tvPadQueue = [];
+let tvPadBusy = false;
+let tvPadState = "unknown";
+let tvPadStatusTimer = null;
+
+const TV_STATE_LABEL = {
+  on: ["🟢 TV ENCENDIDA · LISTA", "on"],
+  standby: ["🟡 TV EN REPOSO · PULSA PRENDER", "warn"],
+  off: ["🔴 TV APAGADA O FUERA DE RED", "off"],
+  unauthorized: ["🔒 ACEPTA EL PERMISO EN LA PANTALLA DE LA TV", "warn"],
+  no_adb: ["⚠️ LA LAPTOP NO TIENE ADB", "off"],
+  unknown: ["⚪ CONSULTANDO LA TV...", ""],
+  laptop_off: ["🔴 LAPTOP DESCONECTADA (SATÉLITE)", "off"],
+  waking: ["⏳ ENCENDIENDO LA TV (~30 s)...", "warn"],
+};
+function setTvPadState(state, net) {
+  if (tvPadState === "waking" && state !== "on" && state !== "unauthorized") return; // no tapar el "encendiendo"
+  tvPadState = state || "unknown";
+  const box = document.getElementById("tvPadStatus");
+  const txt = document.getElementById("tvPadStatusText");
+  const n = document.getElementById("tvPadNet");
+  const [label, cls] = TV_STATE_LABEL[tvPadState] || TV_STATE_LABEL.unknown;
+  if (txt) txt.textContent = label;
+  if (box) box.className = "tvpad-status " + cls;
+  if (n && net) n.textContent = net === "casa" ? "🏠 CASA" : "☁️ NUBE";
+}
+
+async function tvPadStatusLoop() {
+  if (tvPadStatusTimer) { clearTimeout(tvPadStatusTimer); tvPadStatusTimer = null; }
+  const modal = document.getElementById("trackpadModal");
+  if (trackpadMode !== "tvpad" || !modal || !modal.classList.contains("open")) return;
+  if (directLan) {
+    try {
+      const r = await fetch(directLan + "/tv-status", { headers: directHeaders(), signal: AbortSignal.timeout(2500) });
+      if (r.ok) { const j = await r.json(); setTvPadState(j.state, "casa"); }
+    } catch (e) { window.onNativeDirectLost(); }
+  } else if (!isLaptopOnline) {
+    setTvPadState("laptop_off", "nube");
+  }
+  tvPadStatusTimer = setTimeout(tvPadStatusLoop, directLan ? 2000 : 4000);
+}
+
+function tvPadBuzz(ms) { if (window.ZarateBridge && window.ZarateBridge.vibrate) window.ZarateBridge.vibrate(ms); }
+
+const TVPAD_ARROWS = { up: "▲", down: "▼", left: "◀", right: "▶", ok: "●", back: "⟵", home: "⌂" };
+let tvPadArrowTimer = null;
+function tvPadShow(key) {
+  const el = document.getElementById("tvPadArrow");
+  if (!el) return;
+  el.textContent = TVPAD_ARROWS[key] || "";
+  el.classList.add("show");
+  clearTimeout(tvPadArrowTimer);
+  tvPadArrowTimer = setTimeout(() => el.classList.remove("show"), 90);
+}
+function tvPadError() {
+  const pad = document.getElementById("tvPadArea");
+  tvPadBuzz(180);
+  if (!pad) return;
+  pad.classList.add("err");
+  setTimeout(() => pad.classList.remove("err"), 700);
+}
+
+function tvPadPush(item) {
+  const last = tvPadQueue[tvPadQueue.length - 1];
+  if (item.action === "key") {
+    if (last && last.action === "keys" && last.keys.length < 15) last.keys.push(item.key);
+    else tvPadQueue.push({ action: "keys", keys: [item.key] });
+  } else {
+    tvPadQueue.push(item);
+  }
+  tvPadFlush();
+}
+
+async function tvPadFlush() {
+  if (tvPadBusy || !tvPadQueue.length) return;
+  tvPadBusy = true;
+  const item = tvPadQueue.shift();
+  let ok = false;
+  try { ok = await tvPadDeliver({ ...item, target: "tv" }); } catch (e) { ok = false; }
+  tvPadBusy = false;
+  if (!ok) {
+    tvPadError();
+    tvPadQueue.length = 0;   // tras un fallo no se disparan teclas viejas a ciegas
+  }
+  tvPadFlush();
+}
+
+async function tvPadDeliver(body) {
+  if (directLan) {
+    try {
+      const r = await fetch(directLan + "/input", {
+        method: "POST", headers: directHeaders(), body: JSON.stringify(body),
+        signal: AbortSignal.timeout(body.action === "power" ? 3000 : 9000),
+      });
+      if (r.ok) {
+        const j = await r.json();
+        if (j.state && body.action !== "power") setTvPadState(j.state, "casa");
+        return j.success !== false;
+      }
+    } catch (e) { window.onNativeDirectLost(); }
+  }
+  if (!isLaptopOnline) return false;
+  try {
+    const r = await fetch(activeServer + "/api/remote-input", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) return false;
+    const j = await r.json().catch(() => ({}));
+    return j.success !== false;
+  } catch (e) { return false; }
+}
+
+function tvPadKey(key) {
+  tvPadBuzz(18);
+  tvPadShow(key);
+  tvPadPush({ action: "key", key });
+}
+function tvPadPower(state) {
+  tvPadBuzz(40);
+  if (state === "on") {
+    tvPadState = "unknown";
+    setTvPadState("waking");
+    setTimeout(() => { if (tvPadState === "waking") { tvPadState = "unknown"; tvPadStatusLoop(); } }, 60000);
+  }
+  tvPadPush({ action: "power", state });
+}
+function tvPadType() {
+  const inp = document.getElementById("tvPadTypeInput");
+  const txt = (inp ? inp.value : "").trim();
+  if (!txt) return;
+  if (inp) inp.value = "";
+  tvPadPush({ action: "type", text: txt });
+}
+
+(function initTvPad() {
+  const pad = document.getElementById("tvPadArea");
+  if (!pad) return;
+  let g = null; // gesto en curso
+  const dirKey = (dx, dy) => Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+  pad.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    if (e.touches.length === 1) {
+      const t = e.touches[0];
+      g = { sx: t.clientX, sy: t.clientY, lx: t.clientX, ly: t.clientY, ax: 0, ay: 0, t0: Date.now(),
+            moved: false, steps: 0, fingers: 1, long: false, lp: null };
+      g.lp = setTimeout(() => {
+        if (g && !g.moved && g.fingers === 1) { g.long = true; tvPadBuzz(60); tvPadShow("ok"); tvPadPush({ action: "longpress", key: "ok" }); }
+      }, 550);
+    } else if (e.touches.length === 2 && g) {
+      g.fingers = 2;
+      clearTimeout(g.lp);
+    }
+  }, { passive: false });
+  pad.addEventListener("touchmove", (e) => {
+    e.preventDefault();
+    if (!g || g.fingers !== 1 || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    g.ax += t.clientX - g.lx;
+    g.ay += t.clientY - g.ly;
+    g.lx = t.clientX; g.ly = t.clientY;
+    if (!g.moved && Math.hypot(t.clientX - g.sx, t.clientY - g.sy) > 12) { g.moved = true; clearTimeout(g.lp); }
+    // un eje a la vez: sin pasos diagonales fantasma
+    while (Math.max(Math.abs(g.ax), Math.abs(g.ay)) >= TVPAD_STEP) {
+      const key = dirKey(g.ax, g.ay);
+      if (key === "left" || key === "right") { g.ax -= Math.sign(g.ax) * TVPAD_STEP; g.ay = 0; }
+      else { g.ay -= Math.sign(g.ay) * TVPAD_STEP; g.ax = 0; }
+      g.steps++;
+      tvPadKey(key);
+    }
+  }, { passive: false });
+  const end = (e) => {
+    e.preventDefault();
+    if (!g || e.touches.length > 0) return;
+    clearTimeout(g.lp);
+    const dx = g.lx - g.sx, dy = g.ly - g.sy;
+    if (g.fingers === 2) {
+      tvPadKey("back");
+    } else if (g.moved && g.steps === 0 && Math.hypot(dx, dy) > 20 && Date.now() - g.t0 < 400) {
+      tvPadKey(dirKey(dx, dy)); // deslizamiento corto y rápido = una flecha
+    } else if (!g.moved && !g.long) {
+      tvPadKey("ok");
+    }
+    g = null;
+  };
+  pad.addEventListener("touchend", end, { passive: false });
+  pad.addEventListener("touchcancel", (e) => { if (g) clearTimeout(g.lp); g = null; }, { passive: false });
+  const inp = document.getElementById("tvPadTypeInput");
+  if (inp) inp.addEventListener("keydown", (e) => { if (e.key === "Enter") tvPadType(); });
+})();
 
 function sendRemoteText() {
   const inp = document.getElementById("remoteTypeInput");

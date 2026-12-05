@@ -160,13 +160,8 @@ def get_system_telemetry() -> dict:
     load1 = os.getloadavg()[0] if hasattr(os, "getloadavg") else 0
     cpu_pct = min(100, round(load1 / max(1, os.cpu_count() or 1) * 100))
 
-    tv_connected = False
-    if shutil.which("adb"):
-        try:
-            res = subprocess.run(["adb", "devices"], capture_output=True, text=True, timeout=2)
-            tv_connected = any(l.startswith(TV_IP) and l.endswith("device") for l in res.stdout.splitlines())
-        except Exception:
-            pass
+    tv_state = _tv_status["state"]
+    tv_connected = tv_state in ("on", "standby")
 
     return {
         "nodeName": "ZARATE-LAPTOP-GROUND",
@@ -179,8 +174,19 @@ def get_system_telemetry() -> dict:
         "ramTotalMb": ram_total,
         "batteryPct": battery,
         "tvConnected": tv_connected,
+        "tvState": tv_state,
         "lanUrl": f"http://{get_local_ip()}:{LAN_PORT}",
     }
+
+
+def tv_arp_ok(host: str) -> bool:
+    """¿El kernel sabe la MAC de la TV? La TV en reposo no contesta ARP: sin una entrada fija
+    (deploy/tv_arp_setup.sh) el paquete unicast se descarta en silencio."""
+    try:
+        r = subprocess.run(["ip", "neigh", "show", host], capture_output=True, text=True, timeout=2)
+        return "lladdr" in r.stdout and "FAILED" not in r.stdout
+    except (subprocess.TimeoutExpired, OSError):
+        return True  # no se puede saber: no alarmar
 
 
 def send_wol(mac: str) -> None:
@@ -203,6 +209,18 @@ def send_wol(mac: str) -> None:
         time.sleep(0.25)
     s.close()
 
+TV_UNAUTHORIZED_MSG = ("La TV pide permiso de depuración: acepta el aviso en la pantalla de la TV "
+                       "marcando 'Permitir siempre'.")
+
+
+def notify_phone(text: str, ok: bool) -> None:
+    """Avisa el resultado al teléfono (aparece y se dice en voz en la app)."""
+    try:
+        make_request("/api/satellite", {"notice": {"text": text, "ok": ok}})
+    except Exception:
+        pass
+
+
 def tv_device_state() -> str:
     try:
         r = subprocess.run(["adb", "devices"], capture_output=True, text=True, timeout=4)
@@ -224,8 +242,16 @@ def tv_reachable(timeout: float = 1.5) -> bool:
         return False
 
 
+_tv_reconnect_lock = threading.Lock()
+
+
 def tv_reconnect(force: bool = False) -> bool:
     """Si la TV quedó 'offline' (ADB colgado tras dormir), desconecta y vuelve a conectar."""
+    with _tv_reconnect_lock:
+        return _tv_reconnect(force)
+
+
+def _tv_reconnect(force: bool = False) -> bool:
     try:
         st = tv_device_state()
         if st == "device" and not force:
@@ -235,9 +261,28 @@ def tv_reconnect(force: bool = False) -> bool:
         subprocess.run(["adb", "disconnect", TV_IP], capture_output=True, timeout=4, check=False)
         subprocess.run(["adb", "connect", TV_IP], capture_output=True, timeout=6, check=False)
         time.sleep(0.4)
-        return tv_device_state() == "device"
+        st = tv_device_state()
+        if st == "unauthorized":
+            log("🔒 La TV rechazó la llave ADB de la laptop (Android la caduca tras 7 días sin uso). "
+                "Acepta 'Permitir depuración' en la pantalla de la TV marcando 'Permitir siempre'.")
+        if st == "device":
+            _tv_keep_authorized()
+        return st == "device"
     except (subprocess.TimeoutExpired, OSError):
         return False
+
+
+_tv_auth_fixed = False
+
+
+def _tv_keep_authorized() -> None:
+    """Desactiva la caducidad de 7 días de la autorización ADB (Android 11+): sin esto, si
+    TARS no usa la TV en una semana, la TV vuelve a pedir permiso y TARS no puede prenderla."""
+    global _tv_auth_fixed
+    if _tv_auth_fixed:
+        return
+    r = _tv_run(["shell", "settings put global adb_allowed_connection_time 0"], 5)
+    _tv_auth_fixed = r.returncode == 0
 
 
 class _Failed:
@@ -261,6 +306,8 @@ def tv_adb(*shell_args, timeout=8):
     if not shutil.which("adb"):
         return False, "adb no instalado"
     if not tv_reconnect():
+        if tv_device_state() == "unauthorized":
+            return False, TV_UNAUTHORIZED_MSG
         return False, "La TV no responde por red (apagada o en reposo)"
     try:
         r = _tv_run(["shell", *shell_args], timeout)
@@ -285,10 +332,46 @@ def tv_is_awake():
     return None
 
 
+_tv_size = {"wh": None}
+
+
+def tv_screen_size():
+    """Tamaño lógico de la pantalla de la TV (la TCL usa 1280x720 sobre un panel 1920x1080)."""
+    if _tv_size["wh"]:
+        return _tv_size["wh"]
+    ok, out = tv_adb("wm size")
+    m = re.findall(r"(\d+)x(\d+)", out or "") if ok else []
+    if m:
+        _tv_size["wh"] = (int(m[-1][0]), int(m[-1][1]))  # la última línea es el "Override" si existe
+        return _tv_size["wh"]
+    return (1280, 720)
+
+
 def tv_get_volume():
     ok, out = tv_adb("cmd media_session volume --stream 3 --get")
     m = re.search(r"volume is (\d+)", out or "", re.I)
     return int(m.group(1)) if (ok and m) else None
+
+
+def tv_set_volume_exact(target: int) -> bool:
+    """La TCL ignora `volume --set` y a veces se come la primera pulsación (muestra la barra):
+    se pulsa, se lee y se corrige hasta quedar EXACTO (máx. 5 rondas)."""
+    first = cur = tv_get_volume()
+    if cur is None:
+        log("❌ No pude leer el volumen de la TV")
+        return False
+    for _ in range(5):
+        diff = target - cur
+        if diff == 0:
+            break
+        tv_keys(24 if diff > 0 else 25, abs(diff))
+        time.sleep(0.35)
+        nxt = tv_get_volume()
+        if nxt is None:
+            return False
+        cur = nxt
+    log(f"📺 Volumen TV {first} → {cur} (pedido {target})")
+    return cur == target
 
 
 def tv_keys(code: int, count: int):
@@ -297,11 +380,35 @@ def tv_keys(code: int, count: int):
 
 
 def tv_power(state: str, mac: str):
+    ok = _tv_power(state, mac)
     if state == "on":
-        ok, _ = tv_adb("input keyevent 224")  # WAKEUP: solo enciende
+        if ok:
+            notify_phone("TV encendida.", True)
+        elif tv_device_state() == "unauthorized":
+            notify_phone(TV_UNAUTHORIZED_MSG, False)
+        elif not tv_arp_ok(TV_IP.split(":")[0]):
+            notify_phone("No pude prender la TV: falta fijar su dirección en la laptop "
+                         "(sudo bash deploy/tv_arp_setup.sh).", False)
+        else:
+            notify_phone("No pude prender la TV: no respondió al Wake-on-LAN. "
+                         "Puede que su Wi-Fi esté apagado en reposo profundo.", False)
+    elif not ok:
+        notify_phone("No pude confirmar que la TV se apagó.", False)
+    return ok
+
+
+def _tv_power(state: str, mac: str):
+    if state == "on":
+        ok, out = tv_adb("input keyevent 224")  # WAKEUP: solo enciende
         if ok:
             return True
+        if out == TV_UNAUTHORIZED_MSG:
+            log("🔒 TV encendida pero sin permiso ADB: no se puede controlar.")
+            return False
         log("📺 TV en reposo: enviando Wake-on-LAN (tarda ~20 s en despertar)...")
+        if not tv_arp_ok(TV_IP.split(":")[0]):
+            log("⚠️ Sin entrada ARP para la TV: el Wake-on-LAN unicast no saldrá de la laptop. "
+                "Arreglo (una vez): sudo bash deploy/tv_arp_setup.sh")
         t0 = time.time()
         next_wol = 0.0
         while time.time() - t0 < 45:
@@ -543,7 +650,26 @@ def move_cursor_abs(x: int, y: int):
 
 
 TV_KEYS = {"up": 19, "down": 20, "left": 21, "right": 22, "center": 23, "enter": 23, "ok": 23, "select": 23,
-           "back": 4, "home": 3, "menu": 82, "play": 85, "pause": 85, "mute": 164, "volup": 24, "voldown": 25}
+           "back": 4, "home": 3, "menu": 82, "play": 85, "pause": 85, "playpause": 85, "mute": 164,
+           "volup": 24, "voldown": 25, "rewind": 89, "forward": 90, "next": 87, "previous": 88,
+           "settings": 176, "search": 84, "del": 67, "backspace": 67, "apps": 284, "guide": 172,
+           "chup": 166, "chdown": 167, "input": 178}
+
+
+def tv_keycode(key):
+    return TV_KEYS.get(str(key or "").strip().lower())
+
+
+def tv_send_keys(codes) -> bool:
+    """Varias teclas en UNA llamada (`input keyevent a b c`): cada `adb shell input` cuesta ~0,4 s,
+    así un deslizamiento rápido no se queda atrás ni se desordena."""
+    codes = [int(c) for c in codes if c is not None][:20]
+    if not codes:
+        return False
+    ok, out = tv_adb("input keyevent " + " ".join(map(str, codes)))
+    if not ok:
+        log(f"❌ TV no recibió teclas {codes}: {out.strip()[:120]}")
+    return ok
 
 
 def execute_input(p: dict) -> bool:
@@ -551,18 +677,39 @@ def execute_input(p: dict) -> bool:
     target = p.get("target", "pc")
     if target == "tv":
         if act in ("dpad", "key"):
-            tv_adb(f"input keyevent {TV_KEYS.get(str(p.get('key', 'ok')).lower(), 23)}")
-        elif act == "type":
+            code = tv_keycode(p.get("key"))
+            if code is None:
+                log(f"⛔ Tecla de TV no soportada: {p.get('key')!r}")
+                return False
+            return tv_send_keys([code])
+        if act == "keys":
+            raw = p.get("keys") or []
+            codes = [tv_keycode(k) for k in (raw if isinstance(raw, list) else [])][:15]
+            if not codes or None in codes:
+                log(f"⛔ Teclas de TV no soportadas: {raw!r}")
+                return False
+            return tv_send_keys(codes)
+        if act == "longpress":
+            code = tv_keycode(p.get("key", "ok"))
+            if code is None:
+                return False
+            ok, _ = tv_adb(f"input keyevent --longpress {code}")
+            return ok
+        if act == "power":
+            return tv_power("off" if p.get("state") == "off" else "on", TV_MAC_DEFAULT)
+        if act == "type":
             safe = re.sub(r"[^a-zA-Z0-9_\-\s.,@]", "", str(p.get("text", ""))).replace(" ", "%s")
-            if safe:
-                tv_adb("input text " + shlex.quote(safe))
-        elif act in ("tap", "click"):
+            if not safe:
+                return False
+            ok, _ = tv_adb("input text " + shlex.quote(safe))
+            return ok
+        if act in ("tap", "click"):
             x = max(0.0, min(1.0, float(p.get("xNorm", p.get("x", 0.5)) or 0.5)))
             y = max(0.0, min(1.0, float(p.get("yNorm", p.get("y", 0.5)) or 0.5)))
-            tv_adb(f"input tap {int(x * 1279)} {int(y * 719)}")
-        else:
-            return False
-        return True
+            w, h = tv_screen_size()
+            ok, _ = tv_adb(f"input tap {int(x * (w - 1))} {int(y * (h - 1))}")
+            return ok
+        return False
 
     mx, my, mw, mh = monitor_box()
     if act == "move":
@@ -703,16 +850,7 @@ def execute_local_command(cmd: dict) -> bool:
         return tv_power(str(payload.get("state", "on")), str(payload.get("mac", "")))
 
     if action == "tv_set_volume":
-        target = max(0, min(100, int(payload.get("level", 30))))
-        cur = tv_get_volume()
-        if cur is None:
-            log("❌ No pude leer el volumen de la TV")
-            return False
-        diff = target - cur
-        if diff:
-            tv_keys(24 if diff > 0 else 25, abs(diff))
-        log(f"📺 Volumen TV {cur} → {tv_get_volume()}")
-        return True
+        return tv_set_volume_exact(max(0, min(100, int(payload.get("level", 30)))))
 
     if action == "tv_volume_step":
         delta = max(-50, min(50, int(payload.get("delta", 5))))
@@ -797,6 +935,9 @@ class LanHandler(BaseHTTPRequestHandler):
             return self._json(200, {"ok": True, "name": "tars-satellite", "host": socket.gethostname()})
         if not self._authorized():
             return self._json(401, {"success": False, "error": "No autorizado"})
+        if url.path == "/tv-status":
+            return self._json(200, {"success": True, "state": _tv_status["state"],
+                                    "age": round(time.time() - _tv_status["t"], 1)})
         if url.path == "/frame":
             q = urllib.parse.parse_qs(url.query)
             src = (q.get("source") or ["screen"])[0]
@@ -832,8 +973,16 @@ class LanHandler(BaseHTTPRequestHandler):
                 payload["action"] = "tap"
             payload["target"] = "tv" if payload.get("target") == "tv" else "pc"
             if payload["target"] == "tv":
-                _tv_queue.put({"action": "input", "payload": payload})
-                return self._json(200, {"success": True, "queued": True})
+                cmd = {"action": "input", "payload": payload}
+                if payload.get("action") == "power":  # tarda hasta ~50 s: no esperar
+                    accepted = enqueue_tv(cmd)
+                    return self._json(200, {"success": True, "queued": True, "duplicate": not accepted})
+                done = threading.Event()
+                cmd["_done"] = done
+                enqueue_tv(cmd)
+                if not done.wait(8):
+                    return self._json(200, {"success": False, "error": "La TV tarda en responder"})
+                return self._json(200, {"success": bool(cmd.get("_ok")), "state": _tv_status["state"]})
             try:
                 ok = execute_input(payload)
             except Exception as e:
@@ -857,13 +1006,122 @@ def start_lan_server():
 _tv_queue: "queue.Queue[dict]" = queue.Queue()
 
 
+_tv_power_busy = set()  # estados de tv_power en cola o en curso ("on" / "off")
+_tv_power_lock = threading.Lock()
+
+
+def _power_state(cmd: dict):
+    p = cmd.get("payload") or {}
+    if cmd.get("action") == "tv_power":
+        return str(p.get("state", "on"))
+    if cmd.get("action") == "input" and p.get("target") == "tv" and p.get("action") == "power":
+        return "off" if p.get("state") == "off" else "on"
+    return None
+
+
+def _tv_key_code(cmd: dict):
+    """Código de tecla si la orden es una tecla simple de TV (agrupable en lote)."""
+    if cmd.get("action") != "input":
+        return None
+    p = cmd.get("payload") or {}
+    if p.get("target") != "tv" or p.get("action") not in ("dpad", "key"):
+        return None
+    return tv_keycode(p.get("key"))
+
+
+def enqueue_tv(cmd: dict) -> bool:
+    """Encola una orden de TV. Un 'encender' tarda hasta ~50 s: si el usuario lo repite
+    mientras tanto, no se apilan intentos (el 30/11 se encolaron 3 encender + 3 apagar)."""
+    st = _power_state(cmd)
+    if st:
+        with _tv_power_lock:
+            if st in _tv_power_busy:
+                log(f"📺 tv_power {st} ya en curso: orden repetida ignorada")
+                return False
+            _tv_power_busy.add(st)
+    _tv_queue.put(cmd)
+    return True
+
+
 def tv_worker():
+    pending = None
     while True:
-        cmd = _tv_queue.get()
+        cmd = pending or _tv_queue.get()
+        pending = None
+        batch = [cmd]
+        code = _tv_key_code(cmd)
+        ok = False
+        if code is not None:
+            # Junta las teclas que ya esperan en cola (en orden) y las manda de una vez
+            codes = [code]
+            while len(codes) < 15:
+                try:
+                    nxt = _tv_queue.get_nowait()
+                except queue.Empty:
+                    break
+                c2 = _tv_key_code(nxt)
+                if c2 is None:
+                    pending = nxt  # no es tecla: va justo después, sin perder el orden
+                    break
+                batch.append(nxt)
+                codes.append(c2)
+            ok = tv_send_keys(codes)
+        else:
+            try:
+                ok = bool(execute_local_command(cmd))
+            except Exception as e:
+                log(f"❌ Error ejecutando {cmd.get('action')}: {e}")
+            finally:
+                st = _power_state(cmd)
+                if st:
+                    with _tv_power_lock:
+                        _tv_power_busy.discard(st)
+        for c in batch:
+            done = c.get("_done")
+            if done is not None:
+                c["_ok"] = ok
+                done.set()
+
+
+# ---------- Estado vivo de la TV (para el touchpad del teléfono) ----------
+_tv_status = {"state": "unknown", "t": 0.0}
+_telemetry_now = threading.Event()
+
+
+def tv_probe_state() -> str:
+    """on | standby | off | unauthorized | no_adb. Sin reconectar si pide permiso
+    (cada reconexión volvería a abrir el diálogo en la TV)."""
+    if not shutil.which("adb"):
+        return "no_adb"
+    if not tv_reachable(0.8):
+        return "off"
+    st = tv_device_state()
+    if st == "unauthorized":
+        return "unauthorized"
+    if st != "device" and not tv_reconnect():
+        return "unauthorized" if tv_device_state() == "unauthorized" else "off"
+    r = _tv_run(["shell", "dumpsys power | grep -m1 mWakefulness="], 4)
+    out = r.stdout or ""
+    if "Awake" in out:
+        return "on"
+    if "Asleep" in out or "Dozing" in out:
+        return "standby"
+    return "on" if r.returncode == 0 else "off"
+
+
+def tv_status_worker():
+    """Cada 4 s: el teléfono siempre sabe si la TV está prendida, y la conexión ADB
+    se mantiene viva (teclas sin demora de reconexión)."""
+    while True:
         try:
-            execute_local_command(cmd)
-        except Exception as e:
-            log(f"❌ Error ejecutando {cmd.get('action')}: {e}")
+            st = tv_probe_state()
+        except Exception:
+            st = "unknown"
+        if st != _tv_status["state"]:
+            log(f"📺 Estado TV: {_tv_status['state']} → {st}")
+            _telemetry_now.set()  # el teléfono lo sabe al instante, no en 10 s
+        _tv_status.update(state=st, t=time.time())
+        time.sleep(4)
 
 
 def is_tv_command(cmd: dict) -> bool:
@@ -883,13 +1141,15 @@ def main() -> None:
     log(f"🛰️ Satélite conectado a {SERVER_URL}. Esperando órdenes...")
     threading.Thread(target=vision_worker, daemon=True).start()
     threading.Thread(target=tv_worker, daemon=True).start()
+    threading.Thread(target=tv_status_worker, daemon=True).start()
     start_lan_server()
     last_telemetry = 0.0
     interactive = False
     while True:
         try:
             now = time.time()
-            if now - last_telemetry > 10:
+            if now - last_telemetry > 10 or _telemetry_now.is_set():
+                _telemetry_now.clear()
                 make_request("/api/satellite", {"telemetry": get_system_telemetry()})
                 last_telemetry = now
 
@@ -900,7 +1160,7 @@ def main() -> None:
             interactive = bool(resp.get("interactive"))
             for cmd in resp.get("commands") or []:
                 if is_tv_command(cmd):
-                    _tv_queue.put(cmd)
+                    enqueue_tv(cmd)
                     continue
                 try:
                     execute_local_command(cmd)

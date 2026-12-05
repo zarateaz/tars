@@ -26,6 +26,7 @@ phone_telemetry.json
 phone_commands.json
 satellite_commands.json
 satellite_status.json
+satellite_notices.json
 reminders.json
 reminders_announced.json
 home_welcome_state.json
