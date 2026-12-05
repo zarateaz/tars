@@ -88,7 +88,7 @@ export async function POST(req: Request) {
       }
       if (BLOCKED_PATTERNS.some((rx) => rx.test(command))) {
         return NextResponse.json(
-          { success: false, error: "Comando bloqueado por protocolo de seguridad TARS." },
+          { success: false, error: "Comando bloqueado por protocolo de seguridad J.E.A.R.V.I.S." },
           { status: 400 }
         );
       }

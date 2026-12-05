@@ -31,9 +31,10 @@ export function normalizeForSpeech(raw: string): string {
   return stripEmojis(raw)
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/`([^`]+)`/g, "$1")
-    .replace(/\bJ\.?E\.?A\.?R\.?V\.?I\.?S\.?\b/gi, "Tars")
-    .replace(/\bJ\.?A\.?R\.?V\.?I\.?S\.?\b/gi, "Tars")
-    .replace(/\bT\.A\.R\.S\.?|\bTARS\b/g, "Tars") // que no lo deletree "te-a-erre-ese"
+    // Que nunca deletree las siglas: J.E.A.R.V.I.S. se pronuncia "Jarvis"
+    .replace(/\bJ\.?E\.?A\.?R\.?V\.?I\.?S\.?(?=\s|$|[,;:!?)])/gi, "Jarvis")
+    .replace(/\bJ\.?A\.?R\.?V\.?I\.?S\.?(?=\s|$|[,;:!?)])/gi, "Jarvis")
+    .replace(/\bT\.A\.R\.S\.?|\bTARS\b/g, "Jarvis")
     .replace(/\bde\s+una\b/gi, "enseguida")
     .replace(/\/home\/[a-zA-Z0-9_-]+\/([^\s,;:)"']+)/g, (_m, rel) => {
       const parts = String(rel).split("/").filter(Boolean);
@@ -113,7 +114,7 @@ async function synthesizeWithElevenLabs(
 }
 
 /**
- * Timbre TARS: voz grave y seca "dentro de un chasis metálico".
+ * Timbre "tars" (robot grave, opcional): voz grave y seca "dentro de un chasis metálico".
  *  - highpass/lowpass: banda de altavoz de robot
  *  - aecho con retardos de 7 y 12 ms: filtro peine = resonancia metálica corta (sin eco audible)
  *  - ecualización: cuerpo grave + presencia en 1.9 kHz (inteligibilidad)
@@ -125,20 +126,27 @@ export const TARS_VOICE_FILTER =
   "acompressor=threshold=-20dB:ratio=4:attack=5:release=80:makeup=2,volume=1.3,alimiter=limit=0.89";
 
 /** Aplica el efecto de voz configurado. Si ffmpeg falla, se conserva la voz limpia (nunca queda sin audio). */
+/** Timbre J.E.A.R.V.I.S.: limpio y "holográfico" (igual que en tts_server.py). */
+export const JARVIS_VOICE_FILTER =
+  "highpass=f=85,lowpass=f=11000,aecho=0.85:0.6:16:0.10," +
+  "equalizer=f=180:t=q:w=1:g=1.5,equalizer=f=3200:t=q:w=1.2:g=2.5,equalizer=f=8000:t=q:w=1:g=1.5," +
+  "acompressor=threshold=-18dB:ratio=3:attack=6:release=90:makeup=1.6,alimiter=limit=0.9";
+
 export async function applyVoiceFx(filePath: string, fx: string): Promise<void> {
-  if (fx !== "tars") return;
+  const filter = fx === "jarvis" ? JARVIS_VOICE_FILTER : fx === "tars" ? TARS_VOICE_FILTER : "";
+  if (!filter) return;
   const tmp = `${filePath}.fx.mp3`;
   try {
     await execFileAsync(
       "ffmpeg",
-      ["-y", "-loglevel", "error", "-i", filePath, "-af", TARS_VOICE_FILTER, "-ar", "24000", "-b:a", "64k", tmp],
+      ["-y", "-loglevel", "error", "-i", filePath, "-af", filter, "-ar", "24000", "-b:a", "64k", tmp],
       { timeout: 15000 }
     );
     if (fs.existsSync(tmp) && fs.statSync(tmp).size > 200) {
       fs.renameSync(tmp, filePath);
     }
   } catch (err) {
-    console.error("[TTS] Efecto de voz TARS no aplicado:", err);
+    console.error("[TTS] Efecto de voz no aplicado:", err);
   } finally {
     try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch { /* ignore */ }
   }
@@ -186,6 +194,22 @@ export async function synthesizeSpeech(
     const filePath = path.join(AUDIO_CACHE_DIR, filename);
 
     if (!fs.existsSync(filePath) || fs.statSync(filePath).size === 0) {
+      // 1. Servidor de voz persistente (tts_server.py): ya trae el efecto aplicado
+      if (!opts.customVoice && !opts.customRate && !opts.customPitch) {
+        try {
+          const { ttsServerUrl } = await import("./ttsStream");
+          const r = await fetch(ttsServerUrl(cleanText), { signal: AbortSignal.timeout(20000) });
+          if (r.ok) {
+            const buf = Buffer.from(await r.arrayBuffer());
+            if (buf.length > 500) {
+              fs.writeFileSync(filePath, buf);
+              return `/api/audio/${filename}`;
+            }
+          }
+        } catch {
+          /* sin servidor de voz: métodos clásicos */
+        }
+      }
       let synthesizedByDaemon = false;
       try {
         const daemonRes = await fetch("http://127.0.0.1:8001/tts", {

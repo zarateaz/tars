@@ -1,7 +1,7 @@
 import { getSettings } from "./config";
 import { applyVoiceFx } from "./tts";
 /**
- * TARS // SEQUENTIAL SPEECH QUEUE (ANTI-DESMADRE ENGINE)
+ * J.E.A.R.V.I.S. // SEQUENTIAL SPEECH QUEUE (ANTI-DESMADRE ENGINE)
  * Guarantees that proactive audio alerts, notifications, and spoken replies
  * NEVER play simultaneously or overlap. Plays strictly one after the other with natural pacing.
  */
@@ -56,7 +56,7 @@ async function processQueue(): Promise<void> {
       try {
         spawn(
           "notify-send",
-          ["-u", item.priority || "normal", "-a", "TARS", item.title, item.text],
+          ["-u", item.priority || "normal", "-a", "J.E.A.R.V.I.S.", item.title, item.text],
           { detached: true, stdio: "ignore" }
         ).unref();
       } catch {
@@ -68,7 +68,7 @@ async function processQueue(): Promise<void> {
     const edge = path.join(ROOT, ".venv", "bin", "edge-tts");
     if (fs.existsSync(edge)) {
       const out = path.join(os.tmpdir(), `jarvis_queue_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.mp3`);
-      // Misma voz TARS que el resto (antes leía solo process.env e ignoraba el .env)
+      // Misma voz J.E.A.R.V.I.S. que el resto (antes leía solo process.env e ignoraba el .env)
       const settings = getSettings();
       const voice = settings.voice;
       const pitch = settings.voicePitch;

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "TARS — Asistente IA & Control de Sistema",
+  title: "J.E.A.R.V.I.S. — Asistente IA & Control de Sistema",
   description: "Interfaz futurista impulsada por Next.js y DeepSeek AI",
 };
 

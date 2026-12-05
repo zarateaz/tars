@@ -113,7 +113,7 @@ public class MainActivity extends Activity {
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         Window win = getWindow();
         win.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        // FLAG_KEEP_SCREEN_ON solo mientras "Oye TARS" está activo (antes: siempre → batería)
+        // FLAG_KEEP_SCREEN_ON solo mientras "Oye Jarvis" está activo (antes: siempre → batería)
         win.setStatusBarColor(0xFF020814);
         win.setNavigationBarColor(0xFF020814);
 
@@ -127,9 +127,9 @@ public class MainActivity extends Activity {
                     if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
                         tts.setLanguage(new Locale("es", "ES"));
                     }
-                    // Voz offline estilo TARS: más grave y pausada
-                    tts.setPitch(0.72f);
-                    tts.setSpeechRate(0.93f);
+                    // Voz offline estilo J.E.A.R.V.I.S.: serena y clara
+                    tts.setPitch(0.9f);
+                    tts.setSpeechRate(1.02f);
                     ttsReady = true;
                 }
             }
@@ -841,7 +841,7 @@ public class MainActivity extends Activity {
                         try {
                             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                             if (cm != null) {
-                                cm.setPrimaryClip(ClipData.newPlainText("TARS", text == null ? "" : text));
+                                cm.setPrimaryClip(ClipData.newPlainText("J.E.A.R.V.I.S.", text == null ? "" : text));
                             }
                         } catch (Exception ignored) {}
                     }
@@ -965,7 +965,7 @@ public class MainActivity extends Activity {
             if (enabled) {
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                     requestAllRuntimePermissions();
-                    sendJs("window.onNativeSpeechError && window.onNativeSpeechError('Concede permiso de micrófono para activar Oye TARS.')");
+                    sendJs("window.onNativeSpeechError && window.onNativeSpeechError('Concede permiso de micrófono para activar Oye Jarvis.')");
                     handsFreeWakeMode = false;
                     return false;
                 }
@@ -1018,11 +1018,11 @@ public class MainActivity extends Activity {
 
         private String normalizeJarvisTranscript(String s) {
             if (s == null) return "";
-            // "TARS" y cómo lo transcribe el reconocimiento en español (+ "Jarvis" por costumbre)
+            // "Jarvis" y cómo lo transcribe el reconocimiento en español (+ "TARS" por costumbre)
             return s.replaceAll(
-                "(?i)\\b(t\\.?a\\.?r\\.?s\\.?|tarz|tarss|thars|tharz|dars|tarts|tarsh|taars|"
-                + "jarvis|yarbis|jarbis|harvis|jervis|yervis|jearvis|jearcis|jarcis|garvis|jarvi|yarvis)\\b",
-                "TARS"
+                "(?i)\\b(j\\.?e?\\.?a\\.?r\\.?v\\.?i\\.?s\\.?|jarvis|yarbis|jarbis|harvis|jervis|yervis|jearvis|jearcis|"
+                + "jarcis|garvis|jarvi|yarvis|charlie's|jarvez|yarvez|t\\.?a\\.?r\\.?s\\.?|tarz|tarss|thars|tharz|taars)\\b",
+                "JARVIS"
             ).trim();
         }
 
@@ -1135,10 +1135,10 @@ public class MainActivity extends Activity {
 
                         sendJs("window.onNativeWakeHeard && window.onNativeWakeHeard(" + JSONObject.quote(transcript) + ")");
 
-                        int idx = transcript.indexOf("TARS");
+                        int idx = transcript.indexOf("JARVIS");
                         if (idx >= 0) {
                             vibrate(50);
-                            String remainder = transcript.substring(idx + 4).replaceAll("^[\\s,:;.!-]+", "").trim();
+                            String remainder = transcript.substring(idx + 6).replaceAll("^[\\s,:;.!-]+", "").trim();
                             if (remainder.length() >= 3) {
                                 sendJs("window.onNativeSpeechResult && window.onNativeSpeechResult(" + JSONObject.quote(remainder) + ", true)");
                             } else {

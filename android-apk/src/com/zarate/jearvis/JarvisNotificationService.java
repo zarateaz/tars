@@ -13,7 +13,7 @@ import java.util.LinkedList;
 /**
  * Module 4 - Smart Notification Listener:
  * Captures incoming messages from WhatsApp, Telegram, Gmail, SMS, etc.
- * and relays them into the HUD and Laptop TARS voice announcer.
+ * and relays them into the HUD and Laptop J.E.A.R.V.I.S. voice announcer.
  */
 public class JarvisNotificationService extends NotificationListenerService {
     private static final int MAX_ITEMS = 15;

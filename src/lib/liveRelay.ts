@@ -1,5 +1,5 @@
 /**
- * TARS // Relé en vivo (modo nube)
+ * J.E.A.R.V.I.S. // Relé en vivo (modo nube)
  *
  * El VPS no tiene pantalla, webcam ni mouse. El teléfono pide imágenes y manda toques al VPS;
  * el satélite de la laptop ve qué fuentes se están pidiendo, captura y sube los fotogramas,

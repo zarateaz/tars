@@ -161,7 +161,7 @@ export async function POST(req: Request) {
       try {
         spawn(
           "notify-send",
-          ["-a", "TARS", "📋 Portapapeles TARS Sincronizado", body.text.slice(0, 120)],
+          ["-a", "J.E.A.R.V.I.S.", "📋 Portapapeles J.E.A.R.V.I.S. Sincronizado", body.text.slice(0, 120)],
           { detached: true, stdio: "ignore", env: DESKTOP_ENV }
         ).unref();
       } catch {
@@ -181,7 +181,7 @@ export async function POST(req: Request) {
         spawn("xdg-open", [target], { detached: true, stdio: "ignore", env: DESKTOP_ENV }).unref();
         spawn(
           "notify-send",
-          ["-a", "TARS", "📥 AirDrop TARS Recibido", `Guardado en ${target}`],
+          ["-a", "J.E.A.R.V.I.S.", "📥 AirDrop J.E.A.R.V.I.S. Recibido", `Guardado en ${target}`],
           { detached: true, stdio: "ignore", env: DESKTOP_ENV }
         ).unref();
       } catch {

@@ -16,7 +16,7 @@ export function generateTetrisCyberpunk(): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TETRIS // CYBERPUNK 2026 - TARS</title>
+  <title>TETRIS // CYBERPUNK 2026 - J.E.A.R.V.I.S.</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -119,7 +119,7 @@ export function generateTetrisCyberpunk(): string {
   </style>
 </head>
 <body>
-  <h1>⚡ TARS // TETRIS 2026</h1>
+  <h1>⚡ J.E.A.R.V.I.S. // TETRIS 2026</h1>
   <div class="game-container">
     <canvas id="tetris" width="240" height="400"></canvas>
     <div class="hud">
@@ -441,7 +441,7 @@ export function generateSnakeCyberpunk(): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SNAKE // MATRIX CYBERPUNK - TARS</title>
+  <title>SNAKE // MATRIX CYBERPUNK - J.E.A.R.V.I.S.</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -531,7 +531,7 @@ export function generateSnakeCyberpunk(): string {
   </style>
 </head>
 <body>
-  <h1>⚡ TARS // SERPIENTE MATRIX</h1>
+  <h1>⚡ J.E.A.R.V.I.S. // SERPIENTE MATRIX</h1>
   <div class="game-container">
     <div class="hud">
       <div>PUNTOS: <span id="score" class="stat-val">0</span></div>
@@ -680,7 +680,7 @@ export function generateBusinessCard(): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tarjeta de Presentación Digital // TARS</title>
+  <title>Tarjeta de Presentación Digital // J.E.A.R.V.I.S.</title>
   <style>
     * {
       box-sizing: border-box;
@@ -914,7 +914,7 @@ export function generateGuessNumberGame(): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RETO SENATI // ADIVINA EL NÚMERO - TARS</title>
+  <title>RETO SENATI // ADIVINA EL NÚMERO - J.E.A.R.V.I.S.</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     body {
@@ -1053,7 +1053,7 @@ export function generateTriviaCyberpunk(): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TRIVIA TECH // SENATI FEST - TARS</title>
+  <title>TRIVIA TECH // SENATI FEST - J.E.A.R.V.I.S.</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body {
@@ -1312,7 +1312,7 @@ export function generateTicTacToeCyberpunk(): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TRES EN RAYA // TARS CYBERPUNK</title>
+  <title>TRES EN RAYA // J.E.A.R.V.I.S. CYBERPUNK</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     body {
@@ -1379,7 +1379,7 @@ export function generateTicTacToeCyberpunk(): string {
 <body>
   <div class="wrapper">
     <h1>⚡ TRES EN RAYA CYBER</h1>
-    <div id="status" class="status">Tu turno (X) vs TARS (O)</div>
+    <div id="status" class="status">Tu turno (X) vs J.E.A.R.V.I.S. (O)</div>
     <div class="grid" id="grid">
       <div class="cell" onclick="makeMove(0)"></div>
       <div class="cell" onclick="makeMove(1)"></div>
@@ -1436,7 +1436,7 @@ export function generateTicTacToeCyberpunk(): string {
       if (res) return finish(res);
 
       isAiThinking = true;
-      document.getElementById('status').innerText = 'TARS pensando...';
+      document.getElementById('status').innerText = 'J.E.A.R.V.I.S. pensando...';
       setTimeout(aiMove, 300);
     }
 
@@ -1474,7 +1474,7 @@ export function generateTicTacToeCyberpunk(): string {
       } else if (winner === 'O') {
         beep(220, 0.3);
         status.style.color = '#ec4899';
-        status.innerText = '🤖 TARS ha ganado';
+        status.innerText = '🤖 J.E.A.R.V.I.S. ha ganado';
       } else {
         beep(440, 0.2);
         status.style.color = '#94a3b8';
@@ -1488,7 +1488,7 @@ export function generateTicTacToeCyberpunk(): string {
       isAiThinking = false;
       const status = document.getElementById('status');
       status.style.color = '#94a3b8';
-      status.innerText = 'Tu turno (X) vs TARS (O)';
+      status.innerText = 'Tu turno (X) vs J.E.A.R.V.I.S. (O)';
       updateDisplay();
     }
   </script>

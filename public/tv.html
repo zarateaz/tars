@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TARS // TARS TV LIVING ROOM HUD</title>
+  <title>J.E.A.R.V.I.S. // TV LIVING ROOM HUD</title>
   <style>
     :root {
       --bg: #030712;
@@ -85,7 +85,7 @@
       text-transform: uppercase;
     }
 
-    /* MAIN TARS GRID */
+    /* MAIN J.E.A.R.V.I.S. GRID */
     main {
       flex: 1;
       display: grid;
@@ -202,8 +202,8 @@
 
   <header>
     <div class="brand">
-      <div class="brand-logo">⚡ TARS</div>
-      <div class="pill">TARS LIVING ROOM // TCL 4K</div>
+      <div class="brand-logo">⚡ J.E.A.R.V.I.S.</div>
+      <div class="pill">J.E.A.R.V.I.S. LIVING ROOM // TCL 4K</div>
       <div class="pill" id="netStatus">WIFI // 0-LAG</div>
     </div>
     <div class="clock-zone">
@@ -244,7 +244,7 @@
       </div>
     </div>
 
-    <!-- CENTER: PURE GPU 2D TARS REACTOR (60 FPS NATIVE) -->
+    <!-- CENTER: PURE GPU 2D J.E.A.R.V.I.S. REACTOR (60 FPS NATIVE) -->
     <div class="reactor-col">
       <canvas id="reactorCanvas" width="440" height="440"></canvas>
       <div class="status-banner" id="statusBanner">SISTEMAS ONLINE // ZÁRATE</div>
@@ -284,7 +284,7 @@
 
   <footer>
     <div class="ticker-label">🔔 ÚLTIMA ACTIVIDAD:</div>
-    <div class="ticker-text" id="tickerText">TARS sincronizado con éxito. Esperando tus órdenes desde el celular o laptop...</div>
+    <div class="ticker-text" id="tickerText">J.E.A.R.V.I.S. sincronizado con éxito. Esperando tus órdenes desde el celular o laptop...</div>
   </footer>
 
   <script>
@@ -357,7 +357,7 @@
       ctx.fillStyle = grad;
       ctx.fill();
 
-      // Central TARS Emblem
+      // Central J.E.A.R.V.I.S. Emblem
       ctx.fillStyle = '#030712';
       ctx.font = '900 13px sans-serif';
       ctx.textAlign = 'center';
@@ -395,7 +395,7 @@
           }
           if (s.memoryStore && Array.isArray(s.memoryStore.memories)) {
             const count = s.memoryStore.memories.length;
-            document.getElementById('subStatus').innerText = count + ' memorias activas // Red cuántica TARS en línea';
+            document.getElementById('subStatus').innerText = count + ' memorias activas // Red cuántica J.E.A.R.V.I.S. en línea';
           }
         }
       } catch (e) {}

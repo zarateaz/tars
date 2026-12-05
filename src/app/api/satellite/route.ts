@@ -11,7 +11,7 @@ import { wantedSources, isInteractive, storeFrame, storeStatus } from "@/lib/liv
 
 export async function GET(req: Request) {
   if (!verifyStarkAuth(req)) {
-    return NextResponse.json({ success: false, error: "Unauthorized: Invalid TARS Auth Token" }, { status: 401 });
+    return NextResponse.json({ success: false, error: "Unauthorized: Invalid J.E.A.R.V.I.S. Auth Token" }, { status: 401 });
   }
 
   // Drain pending commands for the ground satellite laptop
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   if (!verifyStarkAuth(req)) {
-    return NextResponse.json({ success: false, error: "Unauthorized: Invalid TARS Auth Token" }, { status: 401 });
+    return NextResponse.json({ success: false, error: "Unauthorized: Invalid J.E.A.R.V.I.S. Auth Token" }, { status: 401 });
   }
 
   try {

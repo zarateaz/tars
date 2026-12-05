@@ -100,7 +100,7 @@ export async function OPTIONS() {
 
 export async function GET(req: Request) {
   if (!verifyStarkAuth(req)) {
-    return NextResponse.json({ success: false, error: "Unauthorized: Invalid TARS Auth Token" }, { status: 401 });
+    return NextResponse.json({ success: false, error: "Unauthorized: Invalid J.E.A.R.V.I.S. Auth Token" }, { status: 401 });
   }
   try {
     const [laptopStats, memoryStore] = await Promise.all([
@@ -124,7 +124,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   if (!verifyStarkAuth(req)) {
-    return NextResponse.json({ success: false, error: "Unauthorized: Invalid TARS Auth Token" }, { status: 401 });
+    return NextResponse.json({ success: false, error: "Unauthorized: Invalid J.E.A.R.V.I.S. Auth Token" }, { status: 401 });
   }
   try {
     const body = await req.json();

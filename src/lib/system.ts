@@ -395,7 +395,7 @@ export function resolveUserPath(targetPath: string): string {
   if (IS_CLOUD) {
     resolved = path.resolve(resolved);
     if (resolved !== CLOUD_WORKSPACE && !resolved.startsWith(CLOUD_WORKSPACE + path.sep)) {
-      throw new Error(`Ruta fuera del espacio de trabajo de TARS (${CLOUD_WORKSPACE}): ${trimmed}`);
+      throw new Error(`Ruta fuera del espacio de trabajo de J.E.A.R.V.I.S. (${CLOUD_WORKSPACE}): ${trimmed}`);
     }
     fs.mkdirSync(CLOUD_WORKSPACE, { recursive: true });
   }

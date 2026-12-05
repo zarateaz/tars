@@ -45,7 +45,7 @@ export function playUiSound(type: SoundType): void {
 
   try {
     if (type === "listen_start") {
-      // TARS activation chirp (two swift upward harmonic tones)
+      // J.E.A.R.V.I.S. activation chirp (two swift upward harmonic tones)
       const osc1 = ctx.createOscillator();
       const osc2 = ctx.createOscillator();
       const gain = ctx.createGain();

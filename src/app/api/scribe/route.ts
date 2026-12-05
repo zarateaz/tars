@@ -54,7 +54,7 @@ export async function POST(req: Request) {
               {
                 role: "system",
                 content:
-                  "Eres TARS SCRIBE, el transcriptor y sintetizador neuronal de TARS Transforma las notas o audios de clases en apuntes académicos de élite en español. Estructura con '## ' para subtítulos, '- ' para viñetas y conceptos clave, y '### ' para desgloses técnicos. NUNCA uses bloques de código con ```.",
+                  "Eres J.E.A.R.V.I.S. SCRIBE, el transcriptor y sintetizador neuronal de J.E.A.R.V.I.S. Transforma las notas o audios de clases en apuntes académicos de élite en español. Estructura con '## ' para subtítulos, '- ' para viñetas y conceptos clave, y '### ' para desgloses técnicos. NUNCA uses bloques de código con ```.",
               },
               {
                 role: "user",
@@ -78,7 +78,7 @@ export async function POST(req: Request) {
     if (!structuredMarkdown) {
       structuredMarkdown = [
         "## Resumen Ejecutivo de la Sesión",
-        `Apuntes sintetizados sobre "${topic}" generados por el transcriptor neuronal TARS Scribe.`,
+        `Apuntes sintetizados sobre "${topic}" generados por el transcriptor neuronal J.E.A.R.V.I.S. Scribe.`,
         "",
         "## Conceptos Clave & Fundamentos",
         rawNotes ? `- ${rawNotes}` : "- Fundamentos técnicos del curso analizados en sesión.",
@@ -112,7 +112,7 @@ export async function POST(req: Request) {
           title: `Apuntes Académicos: ${topic}`,
           topic,
           content: structuredMarkdown,
-          author: "Zarate // TARS Scribe Academic",
+          author: "Zarate // J.E.A.R.V.I.S. Scribe Academic",
           outPath,
         },
         null,
@@ -144,7 +144,7 @@ export async function POST(req: Request) {
       fileName,
       filePath: outPath,
       downloadUrl: `/api/clipboard?download=${encodeURIComponent(fileName)}`,
-      summary: `Apuntes '${fileName}' sintetizados y listos en TARS AirDrop.`,
+      summary: `Apuntes '${fileName}' sintetizados y listos en J.E.A.R.V.I.S. AirDrop.`,
     });
   } catch (err) {
     return NextResponse.json({ success: false, error: String(err) }, { status: 500 });

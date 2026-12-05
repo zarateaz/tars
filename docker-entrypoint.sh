@@ -13,4 +13,10 @@ fi
 
 mkdir -p /app/data/audio_cache
 
+# Voz J.E.A.R.V.I.S. en streaming: proceso persistente; si se cae, se reinicia solo.
+# (Si no arrancara, Next.js usa la síntesis clásica: nunca se queda sin voz.)
+if [ -x /app/.venv/bin/python ] && [ -f /app/tts_server.py ]; then
+  ( while true; do /app/.venv/bin/python /app/tts_server.py; sleep 1; done ) &
+fi
+
 exec "$@"

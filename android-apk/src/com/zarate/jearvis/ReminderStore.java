@@ -40,7 +40,7 @@ public final class ReminderStore {
     static void ensureChannel(Context ctx) {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null || nm.getNotificationChannel(CHANNEL_ID) != null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "Recordatorios TARS",
+        NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "Recordatorios J.E.A.R.V.I.S.",
                 NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("Alertas de recordatorios programados por voz");
         ch.enableVibration(true);

@@ -325,7 +325,7 @@ export default function CommandPalette({
               <Terminal className="w-4 h-4 text-sky-400 shrink-0" />
               <div className="truncate">
                 <p className="text-xs font-semibold text-sky-300">
-                  Enviar instrucción a TARS: &ldquo;{query}&rdquo;
+                  Enviar instrucción a J.E.A.R.V.I.S.: &ldquo;{query}&rdquo;
                 </p>
                 <p className="text-[11px] text-slate-400">
                   Presiona Enter para procesar esta orden inmediatamente

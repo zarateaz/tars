@@ -65,7 +65,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         Notification n = new Notification.Builder(ctx, ReminderStore.CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_jarvis)
                 .setColor(0xFF00F0FF)
-                .setContentTitle("⚡ TARS — Recordatorio")
+                .setContentTitle("⚡ J.E.A.R.V.I.S. — Recordatorio")
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setCategory(Notification.CATEGORY_REMINDER)

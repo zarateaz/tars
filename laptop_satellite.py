@@ -277,7 +277,7 @@ _tv_auth_fixed = False
 
 def _tv_keep_authorized() -> None:
     """Desactiva la caducidad de 7 días de la autorización ADB (Android 11+): sin esto, si
-    TARS no usa la TV en una semana, la TV vuelve a pedir permiso y TARS no puede prenderla."""
+    J.E.A.R.V.I.S. no usa la TV en una semana, la TV vuelve a pedir permiso y J.E.A.R.V.I.S. no puede prenderla."""
     global _tv_auth_fixed
     if _tv_auth_fixed:
         return
@@ -569,12 +569,12 @@ class VirtualInput:
             fcntl.ioctl(fd, 0x40045566, self.REL_WHEEL)  # UI_SET_RELBIT
             for code in list(self.BTN.values()) + list(self.KEYS.values()):
                 fcntl.ioctl(fd, 0x40045565, code)  # UI_SET_KEYBIT
-            setup = struct.pack("HHHH80sI", 0x06, 0x7A25, 0x0001, 1, b"TARS virtual input", 0)
+            setup = struct.pack("HHHH80sI", 0x06, 0x7A25, 0x0001, 1, b"J.E.A.R.V.I.S. virtual input", 0)
             fcntl.ioctl(fd, 0x405C5503, setup)  # UI_DEV_SETUP
             fcntl.ioctl(fd, 0x5501)  # UI_DEV_CREATE
             self.fd = fd
             time.sleep(0.8)  # que Hyprland registre el dispositivo nuevo
-            log("🖱️ Mouse/teclado virtual TARS listo")
+            log("🖱️ Mouse/teclado virtual J.E.A.R.V.I.S. listo")
             return True
         except Exception as e:
             log(f"⚠️ /dev/uinput no disponible ({e}); clics y teclas desactivados")
@@ -900,7 +900,7 @@ LAN_PORT = int(cfg("JEARVIS_LAN_PORT", "8765"))
 
 
 class LanHandler(BaseHTTPRequestHandler):
-    server_version = "TARS-Satellite"
+    server_version = "JARVIS-Satellite"
 
     def log_message(self, *args):  # silencioso
         pass

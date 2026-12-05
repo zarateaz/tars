@@ -1,5 +1,5 @@
 /**
- * TARS // Autenticación central
+ * J.E.A.R.V.I.S. // Autenticación central
  *
  * Todo el tráfico (páginas y /api) pasa por src/middleware.ts, que usa estas
  * funciones. Se acepta el token por:

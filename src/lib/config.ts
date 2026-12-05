@@ -14,7 +14,7 @@ export interface AppSettings {
   elevenlabsApiKey: string;
   elevenlabsVoiceId: string;
   starkAuthToken: string;
-  /** "tars" = timbre robótico TARS (ffmpeg), "none" = voz limpia */
+  /** "jarvis" = timbre holográfico (por defecto), "tars" = robot grave, "none" = voz limpia */
   voiceFx: string;
   humorLevel: number;
   honestyLevel: number;
@@ -48,10 +48,10 @@ export function getSettings(): AppSettings {
   return {
     deepseekApiKey: map["DEEPSEEK_API_KEY"] || process.env.DEEPSEEK_API_KEY || "",
     deepseekModel: map["DEEPSEEK_MODEL"] || process.env.DEEPSEEK_MODEL || "deepseek-chat",
-    // Voz TARS: grave, pausada y seca (base es-MX-JorgeNeural + filtro "tars")
+    // Voz J.E.A.R.V.I.S.: serena, precisa y elegante (es-MX-JorgeNeural + filtro "jarvis")
     voice: map["JARVIS_VOICE"] || process.env.JARVIS_VOICE || "es-MX-JorgeNeural",
-    voiceRate: map["JARVIS_VOICE_RATE"] || process.env.JARVIS_VOICE_RATE || "-6%",
-    voicePitch: map["JARVIS_VOICE_PITCH"] || process.env.JARVIS_VOICE_PITCH || "-12Hz",
+    voiceRate: map["JARVIS_VOICE_RATE"] || process.env.JARVIS_VOICE_RATE || "+2%",
+    voicePitch: map["JARVIS_VOICE_PITCH"] || process.env.JARVIS_VOICE_PITCH || "-4Hz",
     emotionalProsody:
       (map["JARVIS_EMOTIONAL_PROSODY"] ?? process.env.JARVIS_EMOTIONAL_PROSODY ?? "false") ===
       "true",
@@ -62,7 +62,7 @@ export function getSettings(): AppSettings {
     elevenlabsVoiceId:
       map["ELEVENLABS_VOICE_ID"] || process.env.ELEVENLABS_VOICE_ID || "21m00Tcm4TlvDq8ikWAM",
     starkAuthToken: map["STARK_AUTH_TOKEN"] || process.env.STARK_AUTH_TOKEN || "",
-    voiceFx: (map["JARVIS_VOICE_FX"] || process.env.JARVIS_VOICE_FX || "tars").toLowerCase(),
+    voiceFx: (map["JARVIS_VOICE_FX"] || process.env.JARVIS_VOICE_FX || "jarvis").toLowerCase(),
     humorLevel: Number(map["TARS_HUMOR"] || process.env.TARS_HUMOR || 75),
     honestyLevel: Number(map["TARS_HONESTY"] || process.env.TARS_HONESTY || 90),
   };

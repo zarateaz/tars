@@ -68,7 +68,7 @@ export async function POST(req: Request) {
       protocol = "buenos_dias";
       await Promise.allSettled([setVolume(65)]);
       reply =
-        "Buenos días, Zarate. Todos los nodos de tu ecosistema TARS están sincronizados y listos para el día de hoy.";
+        "Buenos días, Zarate. Todos los nodos de tu ecosistema J.E.A.R.V.I.S. están sincronizados y listos para el día de hoy.";
       phoneAction = { volumePct: 75, diag: true };
     } else {
       return NextResponse.json({ success: false, error: "Protocolo desconocido" }, { status: 400 });

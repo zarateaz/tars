@@ -1,5 +1,5 @@
 /**
- * TARS // PHONE LINK (Laptop <-> Tecno Spark 30)
+ * J.E.A.R.V.I.S. // PHONE LINK (Laptop <-> Tecno Spark 30)
  * - Command queue: orders spoken on the laptop that must run on the phone.
  * - Reminder mirror: reminders scheduled on the phone are also announced by the laptop (voice + notification).
  * - Photo inbox: photos captured by the phone are stored on the laptop.
@@ -112,7 +112,7 @@ function speakProactiveAlert(
 
 function announceOnLaptop(text: string): void {
   speakProactiveAlert(
-    "⚡ TARS — Recordatorio",
+    "⚡ J.E.A.R.V.I.S. — Recordatorio",
     text,
     `Disculpa la interrupción. Tienes un recordatorio: ${text}`,
     "critical"
@@ -155,7 +155,7 @@ function checkProximitySecurity(): void {
       /* ignore */
     }
     speakProactiveAlert(
-      "🛡️ Radar TARS: Perímetro Asegurado",
+      "🛡️ Radar J.E.A.R.V.I.S.: Perímetro Asegurado",
       "Teléfono fuera de alcance. Sesión de laptop bloqueada y Smart TV en reposo.",
       "Perímetro asegurado. Bloqueando estación de trabajo y atenuando televisión."
     );
@@ -262,7 +262,7 @@ export function evaluateAutonomousPhoneTriggers(
   if (state.lockedByProximity) {
     state.lockedByProximity = false;
     const msg = `Bienvenido de vuelta, Zarate. Radar de proximidad restablecido al alcance de tu Spark 30.`;
-    speakProactiveAlert("🛰️ Radar TARS: Enlace Restablecido", msg, msg, "normal");
+    speakProactiveAlert("🛰️ Radar J.E.A.R.V.I.S.: Enlace Restablecido", msg, msg, "normal");
     updated = true;
   }
 
@@ -274,7 +274,7 @@ export function evaluateAutonomousPhoneTriggers(
         triggerWelcomeProtocol(false);
       } catch {
         const msg = `Bienvenido de vuelta, comandante Zárate. Tu Tecno Spark 30 se ha reconectado al núcleo.`;
-        speakProactiveAlert("⚡ Enlace TARS Restablecido", msg, msg, "normal");
+        speakProactiveAlert("⚡ Enlace J.E.A.R.V.I.S. Restablecido", msg, msg, "normal");
       }
       state.lastReconnectAt = now;
       updated = true;
@@ -282,7 +282,7 @@ export function evaluateAutonomousPhoneTriggers(
   }
 
   if (!curr.charging && curr.battery <= 15 && now - state.lastLowBatteryAt > 30 * 60 * 1000) {
-    const msg = `Alerta TARS: la batería de tu Tecno Spark 30 está al ${curr.battery} por ciento. Conéctalo al cargador.`;
+    const msg = `Alerta J.E.A.R.V.I.S.: la batería de tu Tecno Spark 30 está al ${curr.battery} por ciento. Conéctalo al cargador.`;
     speakProactiveAlert("🔋 Batería Crítica en Spark 30", msg, msg, "critical");
     state.lastLowBatteryAt = now;
     updated = true;

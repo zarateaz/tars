@@ -772,7 +772,7 @@ export default function JarvisDashboard() {
 
   // Start listening from microphone (Local Smart VAD or Browser Web Speech API)
   const startVoiceListening = useCallback(async (duck: boolean = false) => {
-    // Barge-In: if TARS is currently speaking, interrupt her immediately!
+    // Barge-In: if J.E.A.R.V.I.S. is currently speaking, interrupt her immediately!
     if (orbStateRef.current === "SPEAKING") {
       stopSpeaking();
     }
@@ -984,7 +984,7 @@ export default function JarvisDashboard() {
         setIsSpacePressed(true);
 
         // TOGGLE:
-        // Si está hablando TARS -> CALLAR inmediatamente.
+        // Si está hablando J.E.A.R.V.I.S. -> CALLAR inmediatamente.
         // Si el micro está escuchando -> DETENER y procesar/enviar de inmediato (o cancelar si vacío).
         // Si no está escuchando ni procesando -> ACTIVAR inmediatamente.
         if (orbStateRef.current === "SPEAKING") {
@@ -1105,7 +1105,7 @@ export default function JarvisDashboard() {
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/80 border border-cyan-500/40 backdrop-blur-md shadow-[0_0_15px_rgba(0,240,255,0.15)]">
             <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-            <span className="font-mono font-black text-xs tracking-wider text-cyan-300">TARS</span>
+            <span className="font-mono font-black text-xs tracking-wider text-cyan-300">J.E.A.R.V.I.S.</span>
             {clock && <span className="font-mono text-[11px] text-zinc-400 pl-2 border-l border-zinc-800">{clock}</span>}
           </div>
         </div>
@@ -1200,7 +1200,7 @@ export default function JarvisDashboard() {
       </header>
 
       {/* ========================================================================= */}
-      {/* MAIN VIEWPORT: PURE CYBERPUNK TARS NEURAL CORE (MINIMAL & EPIC)        */}
+      {/* MAIN VIEWPORT: PURE CYBERPUNK J.E.A.R.V.I.S. NEURAL CORE (MINIMAL & EPIC)        */}
       {/* ========================================================================= */}
       <main className="relative z-10 flex-1 flex flex-col justify-between items-center min-h-0 w-full overflow-y-auto sm:overflow-hidden py-1 sm:py-2">
         {/* TOP STATUS HUD RETICLE & DEDICATED MICROPHONE STATUS */}
@@ -1242,7 +1242,7 @@ export default function JarvisDashboard() {
                 ? "✦ PROCESANDO COGNITIVAMENTE..."
                 : orbState === "SPEAKING"
                 ? "▲ HABLANDO (CLIC O ESPACIO PARA CALLAR)"
-                : "◈ TARS EN ESPERA"}
+                : "◈ J.E.A.R.V.I.S. EN ESPERA"}
             </span>
 
             {/* DEDICATED MICROPHONE STATUS INDICATOR & TOGGLE */}
@@ -1363,7 +1363,7 @@ export default function JarvisDashboard() {
         )}
 
         {/* ======================================================= */}
-        {/* THE CENTRAL KING: TARS ARC REACTOR & SHOCKWAVE SYSTEM */}
+        {/* THE CENTRAL KING: J.E.A.R.V.I.S. ARC REACTOR & SHOCKWAVE SYSTEM */}
         {/* ======================================================= */}
         <div className="relative my-auto flex flex-col items-center justify-center w-full z-10 py-2 sm:py-4">
           <NeuralOrb
@@ -1415,7 +1415,7 @@ export default function JarvisDashboard() {
               ) : (
                 <>
                   <Mic className="w-5 h-5" />
-                  <span>Hablar con TARS</span>
+                  <span>Hablar con J.E.A.R.V.I.S.</span>
                   <kbd className="ml-1 px-2 py-0.5 rounded-md bg-black/50 border border-white/30 text-[10px] font-mono font-black tracking-widest text-cyan-100">
                     ESPACIO
                   </kbd>
@@ -1499,7 +1499,7 @@ export default function JarvisDashboard() {
                 type="text"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                placeholder="Escribe una orden para TARS (ej: 'Crea el juego del tetris', '$ uptime')..."
+                placeholder="Escribe una orden para J.E.A.R.V.I.S. (ej: 'Crea el juego del tetris', '$ uptime')..."
                 className="flex-1 bg-transparent text-xs sm:text-sm text-cyan-100 placeholder-zinc-500 focus:outline-none font-mono"
                 autoFocus
               />
@@ -2109,7 +2109,7 @@ export default function JarvisDashboard() {
         onClear={() => setTerminalEntries([])}
       />
 
-      {/* SMART TV TARS INDUSTRIES CONTROL MODAL */}
+      {/* SMART TV J.E.A.R.V.I.S. INDUSTRIES CONTROL MODAL */}
       {showTvModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in zoom-in-95 duration-150">
           <div className="relative w-full max-w-lg bg-zinc-950/95 border border-cyan-500/40 rounded-3xl p-5 shadow-[0_0_50px_rgba(0,240,255,0.2)] flex flex-col gap-4 text-zinc-100 font-sans">
@@ -2121,7 +2121,7 @@ export default function JarvisDashboard() {
                 </div>
                 <div>
                   <h3 className="font-mono text-sm font-black tracking-widest text-cyan-300">
-                    SMART TV // TARS INDUSTRIES
+                    SMART TV // J.E.A.R.V.I.S. INDUSTRIES
                   </h3>
                   <div className="flex items-center gap-1.5 text-[10px] font-mono text-zinc-400">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -2266,7 +2266,7 @@ export default function JarvisDashboard() {
           <div className="flex items-center justify-between pb-3 border-b border-cyan-500/40">
             <div className="flex items-center gap-2 text-cyan-400 font-mono text-sm font-black tracking-widest">
               <Sparkles className="w-4 h-4 text-cyan-300 animate-spin" />
-              <span>MODO JUEGO // TARS ARCADE</span>
+              <span>MODO JUEGO // J.E.A.R.V.I.S. ARCADE</span>
             </div>
             <button
               onClick={() => setActiveGameModalUrl(null)}

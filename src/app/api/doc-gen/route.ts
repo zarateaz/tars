@@ -39,7 +39,7 @@ async function generateReportText(topic: string): Promise<string> {
             {
               role: "system",
               content:
-                "Eres un redactor técnico experto de TARS Redacta informes estructurados en español de 350 a 500 palabras. Usa subtítulos claros prefijados con '## ', viñetas con '- ', y una conclusión final. NO uses bloques de código ni delimitadores ```.",
+                "Eres un redactor técnico experto de J.E.A.R.V.I.S. Redacta informes estructurados en español de 350 a 500 palabras. Usa subtítulos claros prefijados con '## ', viñetas con '- ', y una conclusión final. NO uses bloques de código ni delimitadores ```.",
             },
             {
               role: "user",
@@ -62,7 +62,7 @@ async function generateReportText(topic: string): Promise<string> {
 
   return [
     "## Introducción Ejecutiva",
-    `Este informe técnico resume los aspectos fundamentales sobre "${topic}", generado de forma autónoma por el núcleo TARS Mark X.`,
+    `Este informe técnico resume los aspectos fundamentales sobre "${topic}", generado de forma autónoma por el núcleo J.E.A.R.V.I.S. Mark X.`,
     "",
     "## Puntos Clave de Análisis",
     "- Definición del alcance, arquitectura y objetivos principales del tema solicitado.",
@@ -70,7 +70,7 @@ async function generateReportText(topic: string): Promise<string> {
     "- Monitoreo continuo e integración con herramientas de automatización.",
     "",
     "## Conclusión",
-    "La implementación disciplinada de estos lineamientos garantiza alta disponibilidad, seguridad y trazabilidad en el entorno TARS.",
+    "La implementación disciplinada de estos lineamientos garantiza alta disponibilidad, seguridad y trazabilidad en el entorno J.E.A.R.V.I.S.",
   ].join("\n");
 }
 
@@ -103,7 +103,7 @@ export async function POST(req: Request) {
           title: topic.charAt(0).toUpperCase() + topic.slice(1),
           topic,
           content,
-          author: "Zarate // TARS Mark X",
+          author: "Zarate // J.E.A.R.V.I.S. Mark X",
           outPath,
         },
         null,
@@ -135,7 +135,7 @@ export async function POST(req: Request) {
       fileName,
       filePath: outPath,
       downloadUrl: `/api/clipboard?download=${encodeURIComponent(fileName)}`,
-      summary: `Documento PDF '${fileName}' generado y listo en TARS AirDrop.`,
+      summary: `Documento PDF '${fileName}' generado y listo en J.E.A.R.V.I.S. AirDrop.`,
     });
   } catch (err) {
     return NextResponse.json({ success: false, error: String(err) }, { status: 500 });

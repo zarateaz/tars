@@ -1,7 +1,7 @@
 /**
- * TARS // CONCIERGE & HOME WELCOMING PROTOCOL
+ * J.E.A.R.V.I.S. // CONCIERGE & HOME WELCOMING PROTOCOL
  * Orchestrates warm, intelligent arrival greetings, notification aggregation,
- * and sequential, elegant audio briefings (WhatsApp, Emails, TARS Reminders).
+ * and sequential, elegant audio briefings (WhatsApp, Emails, J.E.A.R.V.I.S. Reminders).
  * Eliminates overlapping audio bursts ("desmadre") 100%.
  */
 import fs from "fs";
@@ -109,7 +109,7 @@ export function recordIncomingNotification(app: string, sender: string, text: st
   try {
     spawn(
       "notify-send",
-      ["-u", "normal", "-a", "TARS", `📱 ${cleanApp} — ${cleanSender}`, cleanText],
+      ["-u", "normal", "-a", "J.E.A.R.V.I.S.", `📱 ${cleanApp} — ${cleanSender}`, cleanText],
       { detached: true, stdio: "ignore" }
     ).unref();
   } catch {
@@ -151,7 +151,7 @@ export function getInboxSummary(): {
     if (item.sender) sendersSet.add(item.sender);
   }
 
-  // Count active TARS reminders for today
+  // Count active J.E.A.R.V.I.S. reminders for today
   const reminders = loadReminders();
   const now = Date.now();
   const dueReminders = reminders.filter((r) => !r.done && r.time >= now - 12 * 60 * 60 * 1000 && r.time <= now + 12 * 60 * 60 * 1000);
@@ -168,7 +168,7 @@ export function getInboxSummary(): {
 }
 
 /**
- * Formulates the distinguished TARS greeting based on the hour of the day.
+ * Formulates the distinguished J.E.A.R.V.I.S. greeting based on the hour of the day.
  */
 export function getTimeGreeting(): string {
   const hour = new Date().getHours();
@@ -252,7 +252,7 @@ export function triggerWelcomeProtocol(force = false): {
   // Play greeting via sequential speech queue (never overlap)
   enqueueSpeech({
     id: `welcome_${now}`,
-    title: "⚡ TARS // BIENVENIDO A CASA",
+    title: "⚡ J.E.A.R.V.I.S. // BIENVENIDO A CASA",
     text: fullSpeech,
     priority: "normal",
     pauseAfterMs: 600,
@@ -268,7 +268,7 @@ export function triggerWelcomeProtocol(force = false): {
 }
 
 /**
- * Checks if TARS is currently awaiting confirmation to read notifications.
+ * Checks if J.E.A.R.V.I.S. is currently awaiting confirmation to read notifications.
  */
 export function isAwaitingNotificationConfirm(): boolean {
   const state = getWelcomeState();
@@ -337,7 +337,7 @@ export function handleNotificationConfirmation(replyText: string): {
     }
     saveInbox(inbox);
 
-    // 3. Read pending TARS reminders
+    // 3. Read pending J.E.A.R.V.I.S. reminders
     const reminders = loadReminders();
     const now = Date.now();
     for (const rem of reminders) {

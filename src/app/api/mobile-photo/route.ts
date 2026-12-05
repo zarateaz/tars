@@ -44,7 +44,7 @@ export async function POST(req: Request) {
       const ocrText = await runOcr(file);
       const userPrompt = String(
         body.prompt ||
-          "Analiza esta imagen capturada desde mi cámara TARS, dime qué contiene o resuelve el problema que aparece."
+          "Analiza esta imagen capturada desde mi cámara J.E.A.R.V.I.S., dime qué contiene o resuelve el problema que aparece."
       ).trim();
 
       const fullPrompt = ocrText

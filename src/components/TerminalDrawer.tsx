@@ -118,7 +118,7 @@ export default function TerminalDrawer({
         >
           {entries.length === 0 ? (
             <div className="text-slate-500 text-center py-12">
-              <p>=== Terminal de Control de TARS Inicializada ===</p>
+              <p>=== Terminal de Control de J.E.A.R.V.I.S. Inicializada ===</p>
               <p className="mt-1 text-[11px]">Escribe cualquier comando Bash abajo para ejecutarlo directamente en tu sistema.</p>
             </div>
           ) : (

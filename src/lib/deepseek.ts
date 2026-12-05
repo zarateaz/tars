@@ -338,7 +338,7 @@ const TOOLS = [
     type: "function",
     function: {
       name: "express_feeling",
-      description: "Actualiza el estado emocional y sentimiento actual de TARS",
+      description: "Actualiza el estado emocional y sentimiento actual de J.E.A.R.V.I.S.",
       parameters: {
         type: "object",
         properties: {
@@ -617,7 +617,7 @@ async function executeToolCall(
           break;
         case "project_hud":
           await tvProjectHud();
-          msg = "Consola de TARS proyectada en la TV.";
+          msg = "Consola de J.E.A.R.V.I.S. proyectada en la TV.";
           break;
         case "screensaver":
           await tvStartScreensaver();

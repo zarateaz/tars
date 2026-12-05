@@ -288,7 +288,7 @@ export function buildMemoryContextForPrompt(query: string = ""): string {
     .map((p) => `- "${p.pattern}" (pedido ${p.count} veces)`);
 
   return `
-=== MEMORIA OMNISCIENTE A LARGO PLAZO DE TARS (TARS CORE) ===
+=== MEMORIA OMNISCIENTE A LARGO PLAZO DE J.E.A.R.V.I.S. (J.E.A.R.V.I.S. CORE) ===
 Total recuerdos almacenados: ${store.memories.length} | Recuperados por relevancia: ${topMemories.length}
 Conocimientos clave sobre Zárate:
 ${topMemories.length > 0 ? topMemories.join("\n") : "- Aprendiendo constantemente sobre Zárate."}

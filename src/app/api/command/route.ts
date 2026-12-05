@@ -24,6 +24,7 @@ import {
 } from "@/lib/system";
 import { askDeepSeek, ExecutedStep } from "@/lib/deepseek";
 import { synthesizeSpeech, synthesizeSpeechQueue } from "@/lib/tts";
+import { startSpeechStream } from "@/lib/ttsStream";
 import { verifyStarkAuth } from "@/lib/config";
 import { loadMemoryStore, recordUserInteraction, recordLastGameCreated, getLastGameCreated } from "@/lib/memory";
 import { createCyberpunkGame, GameInfo } from "@/lib/gameGenerator";
@@ -78,24 +79,24 @@ interface LocalIntentResult {
 }
 
 const NATURAL_GREETINGS = [
-  "Hola, Zárate. TARS en línea. Todos los sistemas operativos.",
-  "Aquí TARS. Sistemas al cien por ciento. ¿Qué necesitas?",
-  "Hola. Diagnóstico limpio. Dime la misión.",
-  "Presente. Listo cuando tú lo estés.",
+  "Hola, señor. J.E.A.R.V.I.S. en línea. Todos los sistemas operativos.",
+  "A su servicio, señor. Sistemas al cien por ciento.",
+  "Aquí estoy, señor. Diagnóstico limpio. ¿En qué puedo ayudarle?",
+  "Presente y operativo. Cuando usted disponga.",
 ];
 
 const NATURAL_ACKS = [
-  "Entendido. Procesando.",
-  "Recibido. En marcha.",
-  "Afirmativo. Trabajando en ello.",
-  "Copiado. Dame un segundo.",
+  "Enseguida, señor.",
+  "Por supuesto. En ello.",
+  "Un momento, señor.",
+  "Considérelo hecho.",
 ];
 
 function pickRandom<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
-/** "TARS" y cómo lo suele transcribir el reconocimiento de voz en español. "TARS" se mantiene por costumbre. */
+/** "J.E.A.R.V.I.S." y cómo lo suele transcribir el reconocimiento de voz en español. "J.E.A.R.V.I.S." se mantiene por costumbre. */
 const WAKE_WORD_PATTERN =
   "t\\.?a\\.?r\\.?s|tarz|tarss|tharz|thars|dars|tarts|tarsh|tar's|tazz|j\\.?e?\\.?a?\\.?r\\.?v\\.?i\\.?s|yarvis|jarbis";
 
@@ -123,7 +124,7 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
   const raw = stripWakeWords(text);
   const clean = raw.toLowerCase();
 
-  // A. Si TARS está esperando confirmación para leer notificaciones ("sí", "léelos", "no", "después")
+  // A. Si J.E.A.R.V.I.S. está esperando confirmación para leer notificaciones ("sí", "léelos", "no", "después")
   if (isAwaitingNotificationConfirm()) {
     const confirmRes = handleNotificationConfirmation(raw);
     if (confirmRes.handled) {
@@ -134,7 +135,7 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
     }
   }
 
-  // A2. Configuración de humor / honestidad de TARS ("humor al 60%", "pon tu honestidad en 100")
+  // A2. Configuración de humor / honestidad de J.E.A.R.V.I.S. ("humor al 60%", "pon tu honestidad en 100")
   const settingM = clean.match(/\b(humor|honestidad|sinceridad)\b[^\d]{0,30}?(\d{1,3})\s*(?:%|por\s*ciento)?/i);
   if (settingM && /\b(pon|ponte|configura|ajusta|baja|sube|cambia|establece|nivel|al|en|a)\b/i.test(clean)) {
     const n = parseInt(settingM[2], 10);
@@ -187,7 +188,7 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
   ) {
     const fin = getFinancialSummary();
     return {
-      reply: `Zárate, reporte de finanzas: ${fin.summaryText}`,
+      reply: `Señor, su reporte de finanzas: ${fin.summaryText}`,
       action: "financial_summary",
     };
   }
@@ -206,7 +207,7 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
     const cmd = raw.replace(/^(\$\s+|cli:\s*)/i, "").trim();
     const res = await runCliCommand(cmd);
     return {
-      reply: `¡Listo! Ya ejecuté el comando en la terminal.`,
+      reply: `Listo, señor. Comando ejecutado en la terminal.`,
       action: "run_cli",
       steps: [{ tool: "run_cli", target: cmd, output: res.output }],
     };
@@ -270,7 +271,7 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
     if (/\b(fondo|wallpapers?|tema|cyberpunk)\b/i.test(clean) && !/\b(pc|laptop)\b/i.test(clean)) {
       const rep = await tvCycleWallpaper();
       return {
-        reply: `¡Listo! He cambiado el fondo Cyberpunk en tu Smart TV.`,
+        reply: `Hecho, señor. Fondo cambiado en la televisión.`,
         action: "tv_wallpaper",
       };
     }
@@ -295,13 +296,13 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
       if (query) {
         await tvSearchYouTube(query, true);
         return {
-          reply: `¡Teletransportando "${query}" a tu Smart TV!`,
+          reply: `Enviando "${query}" a la televisión, señor.`,
           action: "tv_teleport",
         };
       }
       await tvProjectHud();
       return {
-        reply: "Proyectando la interfaz holográfica en tu Smart TV.",
+        reply: "Proyectando la interfaz holográfica en la televisión.",
         action: "tv_project_hud",
       };
     }
@@ -324,11 +325,11 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
       };
     }
 
-    // 5. Proyectar HUD de TARS
+    // 5. Proyectar HUD de J.E.A.R.V.I.S.
     if (/\b(proyecta|proyectar|hud|reactor|interfaz)\b/i.test(clean)) {
       await tvProjectHud();
       return {
-        reply: "¡Excelente idea! Proyectando la interfaz holográfica de TARS en tu televisión.",
+        reply: "Excelente idea, señor. Proyectando la interfaz holográfica de J.E.A.R.V.I.S. en la televisión.",
         action: "tv_project_hud",
       };
     }
@@ -376,7 +377,7 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
       const app = appMatch[1].trim();
       await tvOpenApp(app);
       return {
-        reply: `¡Enseguida! Abriendo ${app} en la televisión.`,
+        reply: `Enseguida, señor. Abriendo ${app} en la televisión.`,
         action: "tv_open_app",
       };
     }
@@ -405,7 +406,7 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
       }
       await tvSearchYouTube(query, true);
       return {
-        reply: `¡A la orden! Reproduciendo "${query}" en YouTube en tu televisor.`,
+        reply: `Reproduciendo "${query}" en YouTube, señor.`,
         action: "tv_search_youtube",
       };
     }
@@ -423,7 +424,7 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
     )
   ) {
     return {
-      reply: "¡Te escucho fuerte y claro! Todos los sistemas y el micrófono están al cien por ciento. ¿En qué te ayudo hoy?",
+      reply: "Le escucho perfectamente, señor. Micrófono y sistemas al cien por ciento. ¿En qué puedo ayudarle?",
       action: "check_listening",
     };
   }
@@ -458,7 +459,7 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
     /^(hola\s+)?((?:jarvis|tars)\s+)?[¿?]?(c[oó]mo est[aá]s|qu[eé] tal|c[oó]mo te encuentras)[?.\s]*$/i.test(clean)
   ) {
     return {
-      reply: `Todo en orden. Humor al ${getHumorLevel()} por ciento, honestidad al ${getHonestyLevel()}. Lo cual significa que estoy bien, y que te lo diría si no.`,
+      reply: `Todo en orden. Humor al ${getHumorLevel()} por ciento, honestidad al ${getHonestyLevel()}. Lo cual significa que estoy bien, señor, y que se lo diría si no fuera así.`,
       action: "status",
     };
   }
@@ -468,23 +469,23 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
     await setVolume(85);
     await playMusicOnYouTube("AC DC Back in Black");
     return {
-      reply: "Protocolo fiesta activado. Volumen al ochenta y cinco por ciento. Intenta no despertar a los vecinos.",
+      reply: "Protocolo fiesta activado. Volumen al ochenta y cinco por ciento. Procure no despertar a los vecinos, señor.",
       action: "protocol_party",
     };
   }
 
-  // Protocolo Radar de Presencia TARS
+  // Protocolo Radar de Presencia J.E.A.R.V.I.S.
   if (/\b(activa|activar|inicia|iniciar|pon|poner)\b.*\b(radar\s+de\s+presencia|guardi[aá]n\s+de\s+proximidad|modo\s+proximidad)\b/i.test(clean)) {
     setProximityGuardian(true);
     return {
-      reply: "Radar de Presencia TARS activado. Si te alejas con tu Tecno Spark 30 por más de 3 minutos, la laptop se bloqueará y la TV entrará en reposo automáticamente.",
+      reply: "Radar de Presencia J.E.A.R.V.I.S. activado. Si se aleja con su Tecno Spark 30 por más de 3 minutos, la laptop se bloqueará y la TV entrará en reposo automáticamente.",
       action: "proximity_on",
     };
   }
   if (/\b(desactiva|desactivar|apaga|apagar|quita|quitar)\b.*\b(radar|proximidad|guardi[aá]n)\b/i.test(clean)) {
     setProximityGuardian(false);
     return {
-      reply: "Radar de Presencia TARS desactivado.",
+      reply: "Radar de Presencia J.E.A.R.V.I.S. desactivado.",
       action: "proximity_off",
     };
   }
@@ -495,7 +496,7 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
       fs.writeFileSync(path.join(process.cwd(), "sentinel_trap.json"), JSON.stringify({ armed: true, armedAt: new Date().toISOString() }, null, 2));
     } catch {}
     return {
-      reply: "Trampa Centinela Antirrobo armada. El sensor óptico capturará a cualquier intruso que intente manipular tu equipo.",
+      reply: "Trampa Centinela Antirrobo armada. El sensor óptico capturará a cualquier intruso que intente manipular su equipo.",
       action: "trap_arm",
     };
   }
@@ -734,7 +735,7 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
   // 8. Media Controls
   if (/^(pausa\s+la\s+m[uú]sica|reanuda\s+la\s+m[uú]sica)$/i.test(clean)) {
     const res = await mediaControl("play-pause");
-    return { reply: "Estado de reproducción alternado, Zárate.", action: "media" };
+    return { reply: "Reproducción alternada, señor.", action: "media" };
   }
   if (/^(siguiente\s+canci[oó]n|siguiente\s+pista|pr[oó]xima\s+canci[oó]n)$/i.test(clean)) {
     const res = await mediaControl("next");
@@ -742,7 +743,7 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
   }
   if (/^(canci[oó]n\s+anterior|pista\s+anterior)$/i.test(clean)) {
     const res = await mediaControl("previous");
-    return { reply: "Regresando a la pista anterior, Zárate.", action: "media" };
+    return { reply: "Regresando a la pista anterior, señor.", action: "media" };
   }
 
   // 9. Screenshot
@@ -793,11 +794,18 @@ function extractTargetFolder(text: string): string | undefined {
 
 export async function POST(req: Request) {
   if (!verifyStarkAuth(req)) {
-    return NextResponse.json({ success: false, error: "Acceso no autorizado: Token TARS inválido." }, { status: 401 });
+    return NextResponse.json({ success: false, error: "Acceso no autorizado: Token J.E.A.R.V.I.S. inválido." }, { status: 401 });
   }
 
   try {
     const body = await req.json();
+
+    // Solo hablar (saludo diario de la APK): voz en streaming, sin IA ni historial
+    if (body.mode === "say") {
+      const text = String(body.text || "").trim().slice(0, 240);
+      const audioUrl = text ? startSpeechStream(text) : null;
+      return NextResponse.json({ success: Boolean(audioUrl), audioUrl });
+    }
 
     // Instant voice preview mode (for Settings modal live testing)
     if (body.mode === "preview") {
@@ -826,13 +834,22 @@ export async function POST(req: Request) {
     const userText = String(body.text || "").trim();
     const voiceOutput = body.voiceOutput !== false;
     const personaMode = String(body.personaMode || "general");
+    // APK 10+: la voz se transmite en streaming (responde YA y el audio suena mientras se genera)
+    const streamAudio = body.streamAudio === true;
+    const speak = async (r: string): Promise<string[]> => {
+      if (streamAudio) {
+        const u = startSpeechStream(r);
+        return u ? [u] : [];
+      }
+      return synthesizeSpeechQueue(r);
+    };
 
-    // --- TARS LINK: orders spoken on the laptop that must run on the Tecno Spark 30 ---
+    // --- J.E.A.R.V.I.S. LINK: orders spoken on the laptop that must run on the Tecno Spark 30 ---
     if (body.origin !== "mobile" && userText && isPhoneTargetedCommand(userText)) {
       enqueuePhoneCommand(userText);
-      const reply = "Enviado a tu teléfono.";
+      const reply = "Enviado a su teléfono, señor.";
       let audioUrls: string[] = [];
-      if (voiceOutput) audioUrls = await synthesizeSpeechQueue(reply);
+      if (voiceOutput) audioUrls = await speak(reply);
       recordUserInteraction(userText, reply);
       return NextResponse.json({
         success: true,
@@ -884,7 +901,7 @@ export async function POST(req: Request) {
 
       const folderNotice = targetFolder ? ` en la carpeta ${targetFolder}` : "";
       
-      let reply = `¡Listo! He creado ${game.title}${folderNotice} al cien por ciento con efectos Cyberpunk. ¿Deseas ejecutarlo ahora?`;
+      let reply = `Listo, señor. ${game.title}${folderNotice} creado al cien por ciento. ¿Desea ejecutarlo ahora?`;
       const steps: ExecutedStep[] = [];
 
       if (targetFolder) {
@@ -916,7 +933,7 @@ export async function POST(req: Request) {
 
       let audioUrls: string[] = [];
       if (voiceOutput) {
-        audioUrls = await synthesizeSpeechQueue(reply);
+        audioUrls = await speak(reply);
       }
       recordUserInteraction(userText, reply);
       return NextResponse.json({
@@ -1041,7 +1058,7 @@ export async function POST(req: Request) {
       ];
       let audioUrls: string[] = [];
       if (voiceOutput) {
-        audioUrls = await synthesizeSpeechQueue(reply);
+        audioUrls = await speak(reply);
       }
       recordUserInteraction(userText, reply);
       return NextResponse.json({
@@ -1081,7 +1098,7 @@ export async function POST(req: Request) {
 
     let audioUrls: string[] = [];
     if (voiceOutput && reply) {
-      audioUrls = await synthesizeSpeechQueue(reply);
+      audioUrls = await speak(reply);
     }
 
     return NextResponse.json({

@@ -50,13 +50,15 @@ COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/next.config.mjs ./
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+# Servidor de voz persistente (streaming de baja latencia)
+COPY tts_server.py ./
 
 # Todo el estado vive en /app/data (volumen). El código usa rutas en /app,
 # así que enlazamos cada archivo al volumen.
 ENV JARVIS_STATE_FILES="memory_store.json financial_ledger.json inbox_notifications.json \
 phone_telemetry.json phone_commands.json satellite_commands.json satellite_status.json \
 reminders.json reminders_announced.json notif_announced.json home_welcome_state.json \
-sentinel_trap.json autonomous_triggers.json"
+sentinel_trap.json autonomous_triggers.json satellite_notices.json"
 RUN mkdir -p /app/data/audio_cache \
  && for f in $JARVIS_STATE_FILES; do ln -s /app/data/$f /app/$f; done \
  && ln -s /app/data/audio_cache /app/audio_cache \

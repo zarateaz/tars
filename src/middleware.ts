@@ -1,5 +1,5 @@
 /**
- * TARS // Puerta de seguridad global
+ * J.E.A.R.V.I.S. // Puerta de seguridad global
  *
  * Antes de esto, cualquier API (incluida la que ejecuta comandos bash) era pública:
  * no había STARK_AUTH_TOKEN, CORS estaba en "*" y el túnel de Cloudflare publicaba
@@ -60,7 +60,7 @@ export function middleware(req: NextRequest) {
   }
 
   if (!getAuthToken()) {
-    const msg = "STARK_AUTH_TOKEN no está configurado. TARS está bloqueado por seguridad.";
+    const msg = "STARK_AUTH_TOKEN no está configurado. J.E.A.R.V.I.S. está bloqueado por seguridad.";
     return isApi
       ? NextResponse.json({ success: false, error: msg }, { status: 503 })
       : new NextResponse(msg, { status: 503 });

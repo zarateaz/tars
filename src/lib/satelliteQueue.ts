@@ -1,5 +1,5 @@
 /**
- * TARS // GROUND SATELLITE QUEUE
+ * J.E.A.R.V.I.S. // GROUND SATELLITE QUEUE
  * Bridges cloud VPS central intelligence with local hardware (Laptop Hyprland, Audio & Smart TV LAN).
  */
 import fs from "fs";

@@ -509,7 +509,7 @@ export default function NeuralOrb({ state, audioElement, onClick }: NeuralOrbPro
     <div
       onClick={onClick}
       className="relative flex items-center justify-center cursor-pointer group select-none transition-transform hover:scale-102"
-      title="Haz clic para hablar o interactuar con TARS"
+      title="Haz clic para hablar o interactuar con J.E.A.R.V.I.S."
     >
       {/* Background radial plasma aura (pure GPU-friendly radial gradient instead of heavy CSS blur filter) */}
       <div

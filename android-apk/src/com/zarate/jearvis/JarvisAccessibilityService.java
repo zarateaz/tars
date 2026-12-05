@@ -7,7 +7,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import java.util.List;
 
 /**
- * Presses WhatsApp's "Send" button ONLY when TARS armed an auto-send in the last 20 s
+ * Presses WhatsApp's "Send" button ONLY when J.E.A.R.V.I.S. armed an auto-send in the last 20 s
  * (i.e. you explicitly ordered "send a WhatsApp to X"). Never reads or stores chats.
  */
 public class JarvisAccessibilityService extends AccessibilityService {
