@@ -83,6 +83,9 @@ public class MainActivity extends Activity {
     private volatile boolean isRecordingVoice = false;
     private volatile boolean handsFreeWakeMode = false;
     private volatile boolean wakeLoopRunning = false;
+    /** "Oye Jarvis" estaba activo cuando la app pasó a segundo plano: se reanuda al volver. */
+    private volatile boolean wakeResumeOnForeground = false;
+    private ZarateBridge bridge;
     private TextToSpeech tts;
     private boolean ttsReady = false;
     private boolean torchEnabled = false;
@@ -201,7 +204,8 @@ public class MainActivity extends Activity {
             }
         });
 
-        webView.addJavascriptInterface(new ZarateBridge(), "ZarateBridge");
+        bridge = new ZarateBridge();
+        webView.addJavascriptInterface(bridge, "ZarateBridge");
         setContentView(webView);
         webView.loadUrl("file:///android_asset/hud.html");
         registerNetworkWatcher();
@@ -350,8 +354,33 @@ public class MainActivity extends Activity {
         }
     }
 
+    /**
+     * Al salir de la app (inicio, otra app, llamada entrante, pantalla apagada) se suelta el
+     * micrófono: se detiene la escucha de "Oye Jarvis" y cualquier captura en curso.
+     * Así ninguna llamada ni otra app se queda sin micro por culpa de JEARVIS.
+     */
+    @Override
+    protected void onStop() {
+        if (handsFreeWakeMode) {
+            wakeResumeOnForeground = true;
+            handsFreeWakeMode = false;      // el bucle sale y libera el AudioRecord
+        }
+        isRecordingVoice = false;           // corta una orden de voz a medias
+        super.onStop();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (wakeResumeOnForeground) {
+            wakeResumeOnForeground = false;
+            if (bridge != null) bridge.resumeWakeLoop();
+        }
+    }
+
     @Override
     protected void onDestroy() {
+        wakeResumeOnForeground = false;
         isRecordingVoice = false;
         handsFreeWakeMode = false;
         netExec.shutdownNow();
@@ -958,6 +987,25 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean isHandsFreeEnabled() {
             return handsFreeWakeMode;
+        }
+
+        /** Reanuda "Oye Jarvis" al volver a la app (sin vibrar ni tocar la interfaz, que sigue en ON). */
+        void resumeWakeLoop() {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                sendJs("window.onNativeWakeState && window.onNativeWakeState(false)");
+                return;
+            }
+            handsFreeWakeMode = true;
+            setKeepScreenOn(true);
+            if (!wakeLoopRunning) {
+                wakeLoopRunning = true;
+                new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        runWakeWordLoop();
+                    }
+                }).start();
+            }
         }
 
         @JavascriptInterface
