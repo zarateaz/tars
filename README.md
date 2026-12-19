@@ -49,7 +49,18 @@ git clone <repo> jearvis && cd jearvis
 ```
 
 Los datos (memoria, recordatorios, finanzas, audio) viven en el volumen Docker `jearvis-data`.
-Copia de seguridad: `docker run --rm -v jearvis_jearvis-data:/d -v $PWD:/b alpine tar czf /b/jearvis-data.tgz -C /d .`
+
+### Copia de seguridad diaria (en la laptop)
+
+```bash
+cp deploy/jearvis-respaldo.* ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now jearvis-respaldo.timer
+python3 local/respaldo.py                       # copia ahora
+python3 local/respaldo.py --listar              # las 30 últimas, en ~/.local/share/jearvis/respaldos
+python3 local/respaldo.py --restaurar <copia>   # guarda antes el estado actual y pide confirmación
+```
+
+Incluye memoria, recordatorios, finanzas, notificaciones y documentos; no incluye `.env` (claves).
 
 Para migrar tu memoria actual: `docker cp memory_store.json jearvis-core:/app/data/`.
 
@@ -67,6 +78,11 @@ journalctl --user -u jearvis-satellite -f
 Enchufada, la laptop sigue disponible con la tapa cerrada (y bloquea la sesión). Con batería se
 suspende como siempre. Para desactivarlo: `JEARVIS_LID_AWAKE=off` en `satellite.env`.
 Con la laptop apagada, Jarvis sigue conversando desde el VPS y avisa de lo que no puede hacer.
+
+## Rutinas
+
+* **"Modo cine"** (o "modo cine al 20"): enciende la TV, volumen al 30 y abre YouTube.
+* **"Buenas noches"** o "me voy a dormir": apaga la TV y bloquea la laptop. "Hola, buenas noches" solo saluda.
 
 ## Sin internet (laptop)
 

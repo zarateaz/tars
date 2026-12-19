@@ -1,0 +1,11 @@
+# cp deploy/jearvis-respaldo.* ~/.config/systemd/user/
+# systemctl --user daemon-reload && systemctl --user enable --now jearvis-respaldo.timer
+[Unit]
+Description=Copia diaria de J.E.A.R.V.I.S. (si la laptop estaba apagada, al encenderla)
+
+[Timer]
+OnCalendar=*-*-* 13:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -6,6 +6,7 @@ import { setVolume, playMusicOnYouTube, lockScreen, IS_CLOUD } from "@/lib/syste
 
 const execAsync = promisify(exec);
 import { tvPowerOn, tvOpenApp, tvProjectHud } from "@/lib/tvControl";
+import { startCinema } from "@/lib/routines";
 import { synthesizeSpeechQueue } from "@/lib/tts";
 
 export async function OPTIONS() {
@@ -43,13 +44,8 @@ export async function POST(req: Request) {
       phoneAction = { volumePct: 80, strobe: 3 };
     } else if (raw.includes("cine") || raw.includes("pelicula") || raw.includes("película")) {
       protocol = "cine";
-      await Promise.allSettled([
-        tvPowerOn(),
-        tvOpenApp("youtube"),
-        setVolume(10),
-      ]);
-      reply =
-        "Protocolo Cine iniciado. Encendiendo Smart TV, abriendo plataforma multimedia y atenuando el sistema móvil.";
+      reply = (await startCinema()).reply;
+      await setVolume(10);
       phoneAction = { volumePct: 10, torch: false };
     } else if (raw.includes("fiesta")) {
       protocol = "fiesta";

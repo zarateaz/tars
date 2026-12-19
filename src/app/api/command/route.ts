@@ -39,6 +39,7 @@ import {
   readAllNotificationsOnDemand,
 } from "@/lib/concierge";
 import { SatelliteOfflineError, getSatelliteTelemetry, isSatelliteOnline } from "@/lib/satelliteQueue";
+import { isRoutine, runRoutine } from "@/lib/routines";
 import { getFinancialSummary } from "@/lib/financialSentinel";
 import {
   getEpicGreeting,
@@ -111,6 +112,7 @@ function stripWakeWords(text: string): string {
 
 function isQuickLocalPattern(text: string): boolean {
   const clean = stripWakeWords(text).toLowerCase();
+  if (isRoutine(clean)) return true;
   if (
     /\b(crea|crear|haz|hacer|elimina|borrar|borra|edita|editar|modifica|escribe)\b.*\b(carpeta|directorio|archivo)\b/i.test(clean) ||
     /\b(c[oó]digo|script|python|dentro|luego|despu[eé]s|recuerda|acuerdas|memoria|sientes|sentimientos|aprende|llamo|favorito)\b/i.test(clean)
@@ -136,6 +138,10 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
       };
     }
   }
+
+  // A1. Rutinas ("modo cine", "modo cine al 20", "buenas noches")
+  const routine = await runRoutine(clean);
+  if (routine) return routine;
 
   // A2. Configuración de humor / honestidad de J.E.A.R.V.I.S. ("humor al 60%", "pon tu honestidad en 100")
   const settingM = clean.match(/\b(humor|honestidad|sinceridad)\b[^\d]{0,30}?(\d{1,3})\s*(?:%|por\s*ciento)?/i);

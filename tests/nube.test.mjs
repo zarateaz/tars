@@ -40,7 +40,7 @@ before(async () => {
   for (const f of ["node_modules", "public", "package.json", "next.config.mjs"]) fs.symlinkSync(path.join(REPO, f), path.join(dir, f));
   fs.cpSync(path.join(REPO, ".next"), path.join(dir, ".next"), { recursive: true, filter: (f) => !f.includes(`${path.sep}.next${path.sep}cache`) });
   // Igual que en Docker: los estados son enlaces al volumen
-  for (const f of ["memory_store.json", "satellite_status.json", "satellite_commands.json"]) fs.symlinkSync(path.join(data, f), path.join(dir, f));
+  for (const f of ["memory_store.json", "satellite_status.json", "satellite_commands.json", "reminders.json"]) fs.symlinkSync(path.join(data, f), path.join(dir, f));
 
   model = http.createServer((req, res) => {
     let b = ""; req.on("data", (c) => (b += c)).on("end", () => {
@@ -137,4 +137,59 @@ test("memoria dañada: se aparta una copia y el enlace al volumen sobrevive", as
   assert.match(fs.readFileSync(path.join(data, copy), "utf-8"), /dato imp/);
   assert.ok(fs.lstatSync(path.join(dir, "memory_store.json")).isSymbolicLink());
   assert.ok(JSON.parse(fs.readFileSync(file, "utf-8")).conversationHistory.length >= 2);
+});
+
+test("rutinas: una frase lanza las acciones en orden", async () => {
+  await online();
+  for (const [t, vol] of [["modo cine", 30], ["Oye Jarvis, pon el modo cine al 20%", 20], ["activa modo película con volumen 15", 15]]) {
+    const r = await say(t);
+    assert.equal(r.action, "routine_cinema", t);
+    const c = await drain();
+    assert.deepEqual(c.map((x) => x.action), ["tv_power", "tv_set_volume", "tv_adb"], t);
+    assert.equal(c[0].payload.state, "on");
+    assert.equal(c[1].payload.level, vol);
+    assert.match(c[2].payload.command, /youtube/);
+  }
+  for (const t of ["buenas noches", "Buenas noches, Jarvis.", "Jarvis, me voy a dormir"]) {
+    assert.equal((await say(t)).action, "routine_night", t);
+    const c = await drain();
+    assert.deepEqual(c.map((x) => [x.action, x.payload.state]), [["lock_screen", undefined], ["tv_power", "off"]], t);
+  }
+});
+
+test("rutinas: un saludo no apaga nada y sin laptop no se finge", async () => {
+  await online();
+  for (const t of ["hola, buenas noches", "hola", "buenas tardes", "desactiva el modo cine", "qué es el modo cine"]) {
+    assert.doesNotMatch((await say(t)).action, /^routine_/, t);
+    assert.deepEqual(await drain(), [], t);
+  }
+  offline();
+  assert.equal((await say("modo cine")).action, "laptop_offline");
+  assert.match((await say("buenas noches")).reply, /no he podido apagar/);
+  assert.deepEqual(await drain(), []);
+});
+
+test("copia de seguridad: ida y vuelta, sin claves ni colas", async () => {
+  assert.equal((await api("/api/backup", null, "")).status, 401);
+  assert.equal((await api("/api/backup", { files: {} }, "malo")).status, 401);
+  const rem = path.join(data, "reminders.json"), doc = path.join(data, "workspace", "sub", "nota.txt");
+  const original = [{ id: "1", text: "pagar la luz", time: 5, done: false }];
+  fs.writeFileSync(rem, JSON.stringify(original));
+  fs.mkdirSync(path.dirname(doc), { recursive: true }); fs.writeFileSync(doc, "señal ✔");
+  fs.symlinkSync("/etc/hostname", path.join(data, "workspace", "enlace"));
+  const { json: b } = await api("/api/backup");
+  assert.ok(b.files["memory_store.json"]);
+  assert.deepEqual(Object.keys(b.files).filter((f) => /env|satellite|commands/.test(f)), []);
+  assert.equal(Buffer.from(b.workspace["sub/nota.txt"], "base64").toString(), "señal ✔");
+  assert.ok(b.skipped.includes("enlace"));
+
+  fs.writeFileSync(rem, "[]");
+  // Copia inválida: no se toca nada, ni siquiera la parte válida
+  for (const bad of [{ "reminders.json": b.files["reminders.json"], "memory_store.json": "{roto" }, { "../.env": "{}" }, {}]) {
+    assert.equal((await api("/api/backup", { files: bad })).status, 400);
+    assert.equal(fs.readFileSync(rem, "utf-8"), "[]");
+  }
+  assert.equal((await api("/api/backup", { files: b.files })).json.success, true);
+  assert.deepEqual(JSON.parse(fs.readFileSync(rem, "utf-8")), original);
+  assert.ok(fs.lstatSync(path.join(dir, "reminders.json")).isSymbolicLink());
 });

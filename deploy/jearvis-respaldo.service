@@ -1,0 +1,7 @@
+[Unit]
+Description=Copia de seguridad diaria de J.E.A.R.V.I.S. (VPS → laptop)
+ConditionPathExists=%h/tars/satellite.env
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/tars/local/respaldo.py --esperar 600

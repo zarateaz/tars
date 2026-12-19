@@ -2,7 +2,7 @@ import os, sys, tempfile, unittest, zipfile
 from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(REPO / "local"), str(REPO)]
-import memoria, jearvis_local
+import memoria, jearvis_local, respaldo
 os.environ.setdefault("STARK_AUTH_TOKEN", "x")
 import laptop_satellite as sat
 
@@ -33,6 +33,29 @@ class Memoria(unittest.TestCase):
         self.idx(); self.assertEqual(self.idx()["nuevos"], 0)
         (self.d / "receta.txt").unlink(); self.assertEqual(self.idx()["borrados"], 1)
         self.assertEqual(memoria.search("gallina", db=self.db), [])
+
+
+class Respaldo(unittest.TestCase):
+    DATA = {"success": True, "createdAt": "x", "files": {"memory_store.json": '{"a":"ñ"}'}, "workspace": {"sub/n.txt": "aG9sYQ=="}}
+    def test_guarda_rota_y_extrae(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t) / "r"; d.mkdir()
+            for i in range(1, 32): (d / f"jearvis-2020-01-{i:02}.json.gz").write_bytes(b"x")
+            (d / "antes-de-restaurar-1.json.gz").write_bytes(b"x")
+            out = respaldo.save(self.DATA, d)
+            self.assertEqual(out.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(respaldo.load(out), self.DATA)
+            self.assertEqual(len(list(d.glob("jearvis-*.gz"))), 30)
+            self.assertTrue((d / "antes-de-restaurar-1.json.gz").exists())
+            self.assertEqual(respaldo.extract(out, Path(t) / "e"), 2)
+            self.assertEqual((Path(t) / "e/documentos/sub/n.txt").read_text(), "hola")
+            # Una respuesta vacía no pisa la copia buena del mismo día
+            with self.assertRaises(respaldo.BackupError): respaldo.save({"success": True, "files": {}}, d)
+            self.assertEqual(respaldo.load(out), self.DATA)
+            mala = respaldo.save({**self.DATA, "workspace": {"../../fuera.txt": "eA=="}}, d, "mala.json.gz")
+            with self.assertRaises(respaldo.BackupError): respaldo.extract(mala, Path(t) / "e")
+            out.write_bytes(out.read_bytes()[:30])
+            with self.assertRaises(respaldo.BackupError): respaldo.load(out)
 
 
 class Voz(unittest.TestCase):
