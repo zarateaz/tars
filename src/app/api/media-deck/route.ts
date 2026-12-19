@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { IS_CLOUD, mediaControl, toggleMute, setVolume, playMusicOnYouTube } from "@/lib/system";
+import { SatelliteOfflineError } from "@/lib/satelliteQueue";
 import { execFile, spawn } from "child_process";
 import { promisify } from "util";
 
@@ -73,6 +75,15 @@ export async function POST(req: Request) {
     const body = await req.json();
     const action = String(body.action || "").toLowerCase();
 
+    if (IS_CLOUD) {
+      if (["play-pause", "next", "previous"].includes(action)) await mediaControl(action);
+      else if (action === "mute") await toggleMute();
+      else if (action === "volume") await setVolume(Number(body.value ?? 80));
+      else if (action === "play-yt" && typeof body.query === "string" && body.query.trim()) await playMusicOnYouTube(body.query.trim());
+      else return NextResponse.json({ success: false, error: "Acción multimedia no válida" }, { status: 400 });
+      return NextResponse.json({ success: true, queued: true, status: "Enviado a la laptop", track: "" });
+    }
+
     if (action === "play-pause" || action === "next" || action === "previous") {
       try {
         await execFileAsync("/usr/bin/playerctl", [action], { env: AUDIO_ENV, timeout: 2000 });
@@ -100,6 +111,9 @@ export async function POST(req: Request) {
     const state = await readMediaState();
     return NextResponse.json(state);
   } catch (err) {
+    if (err instanceof SatelliteOfflineError) {
+      return NextResponse.json({ success: false, error: err.message, laptopOffline: true }, { status: 503 });
+    }
     return NextResponse.json({ success: false, error: String(err) }, { status: 500 });
   }
 }

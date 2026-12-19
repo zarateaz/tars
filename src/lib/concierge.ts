@@ -4,8 +4,8 @@
  * and sequential, elegant audio briefings (WhatsApp, Emails, J.E.A.R.V.I.S. Reminders).
  * Eliminates overlapping audio bursts ("desmadre") 100%.
  */
-import fs from "fs";
 import path from "path";
+import { readJson, writeJsonAtomic as writeJson } from "./jsonStore";
 import crypto from "crypto";
 import { spawn } from "child_process";
 import { enqueueSpeech, clearSpeechQueue } from "./speechQueue";
@@ -29,23 +29,6 @@ export interface WelcomeState {
   awaitingConfirm: boolean;
   confirmExpiresAt: number;
   lastArrivalSyncAt: number;
-}
-
-function readJson<T>(file: string, fallback: T): T {
-  try {
-    if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, "utf-8")) as T;
-  } catch {
-    /* ignore */
-  }
-  return fallback;
-}
-
-function writeJson(file: string, data: unknown): void {
-  try {
-    fs.writeFileSync(file, JSON.stringify(data, null, 2), "utf-8");
-  } catch {
-    /* ignore */
-  }
 }
 
 export function loadInbox(): InboxItem[] {

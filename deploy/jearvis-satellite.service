@@ -6,12 +6,14 @@
 Description=J.E.A.R.V.I.S. Ground Satellite (agente de la laptop)
 After=graphical-session.target network-online.target
 PartOf=graphical-session.target
+# Sin configuración no arranca (antes reintentaba cada 5 s para siempre)
+ConditionPathExists=%h/tars/satellite.env
 
 [Service]
 Type=simple
-WorkingDirectory=%h/jearvis
-EnvironmentFile=%h/jearvis/satellite.env
-ExecStart=/usr/bin/python3 %h/jearvis/laptop_satellite.py
+WorkingDirectory=%h/tars
+EnvironmentFile=%h/tars/satellite.env
+ExecStart=/usr/bin/python3 %h/tars/laptop_satellite.py
 Restart=always
 RestartSec=5
 

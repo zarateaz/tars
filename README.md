@@ -62,7 +62,33 @@ systemctl --user daemon-reload && systemctl --user enable --now jearvis-satellit
 journalctl --user -u jearvis-satellite -f
 ```
 
+### Con la tapa cerrada
+
+Enchufada, la laptop sigue disponible con la tapa cerrada (y bloquea la sesión). Con batería se
+suspende como siempre. Para desactivarlo: `JEARVIS_LID_AWAKE=off` en `satellite.env`.
+Con la laptop apagada, Jarvis sigue conversando desde el VPS y avisa de lo que no puede hacer.
+
+## Sin internet (laptop)
+
+```bash
+local/instalar.sh            # whisper.cpp + llama.cpp + Piper, sin sudo (~2,5 GB)
+jearvis                      # conversación por voz
+jearvis --buscar "firewall"  # busca en tus documentos
+jearvis --indexar            # actualiza el índice (nada sale de la laptop)
+```
+
+## Holograma
+
+Botón **Holograma** en la app, o `/holo.html`. Brillo al máximo y la pirámide, punta abajo, en el cuadro central.
+
+## Pruebas
+
+`npm run build && npm test` (no tocan tus datos ni gastan saldo).
+
 ## APK Android
+
+La llave de firma vive en `~/.config/jearvis/`: guarda una copia. Sin ella no se puede actualizar la app instalada.
+
 
 `python3 build_mobile_apk.py` (ya no incrusta la API key de DeepSeek). La primera vez que
 el servidor responda 401, la app pide el token y lo guarda en el teléfono.

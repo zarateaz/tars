@@ -1,5 +1,5 @@
-import fs from "fs";
 import path from "path";
+import { readJson, writeJsonAtomic } from "./jsonStore";
 
 export interface TransactionRecord {
   id: string;
@@ -22,34 +22,17 @@ export interface FinancialLedger {
 const LEDGER_FILE = path.join(process.cwd(), "financial_ledger.json");
 
 export function loadFinancialLedger(): FinancialLedger {
-  try {
-    if (!fs.existsSync(LEDGER_FILE)) {
-      const initLedger: FinancialLedger = {
-        transactions: [],
-        lastUpdated: new Date().toISOString(),
-      };
-      fs.writeFileSync(LEDGER_FILE, JSON.stringify(initLedger, null, 2), "utf-8");
-      return initLedger;
-    }
-    const raw = fs.readFileSync(LEDGER_FILE, "utf-8");
-    const parsed = JSON.parse(raw);
-    return {
-      transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-      dailyBudgetLimit: parsed.dailyBudgetLimit,
-      lastUpdated: parsed.lastUpdated || new Date().toISOString(),
-    };
-  } catch {
-    return { transactions: [], lastUpdated: new Date().toISOString() };
-  }
+  const parsed = readJson<Partial<FinancialLedger>>(LEDGER_FILE, {});
+  return {
+    transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+    dailyBudgetLimit: parsed.dailyBudgetLimit,
+    lastUpdated: parsed.lastUpdated || new Date().toISOString(),
+  };
 }
 
 export function saveFinancialLedger(ledger: FinancialLedger): void {
-  try {
-    ledger.lastUpdated = new Date().toISOString();
-    fs.writeFileSync(LEDGER_FILE, JSON.stringify(ledger, null, 2), "utf-8");
-  } catch (err) {
-    console.error("Error guardando financial_ledger.json:", err);
-  }
+  ledger.lastUpdated = new Date().toISOString();
+  writeJsonAtomic(LEDGER_FILE, ledger);
 }
 
 export function parseFinancialNotification(packageName: string, title: string, text: string): TransactionRecord | null {

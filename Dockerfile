@@ -32,7 +32,7 @@ ENV NODE_ENV=production \
     JARVIS_ALLOW_CLI=false
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      python3 python3-venv ffmpeg curl ca-certificates tini \
+      python3 python3-venv ffmpeg curl ca-certificates tini tzdata \
     && rm -rf /var/lib/apt/lists/*
 
 # Voz neural (tts.ts y speechQueue.ts buscan /app/.venv/bin/edge-tts)

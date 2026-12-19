@@ -756,7 +756,9 @@ def execute_local_command(cmd: dict) -> bool:
     action = str(cmd.get("action", ""))
     payload = cmd.get("payload") or {}
     if action != "input" or payload.get("action") not in ("move",):
-        log(f"⚡ [EJECUTANDO] {action} {payload}")
+        # Lo que se escribe desde el teléfono puede ser una contraseña: nunca al registro
+        shown = {**payload, "text": "•••"} if payload.get("text") else payload
+        log(f"⚡ [EJECUTANDO] {action} {shown}")
 
     if action in ("open_app", "close_app"):
         name = str(payload.get("app", "")).strip().lower()
@@ -818,8 +820,7 @@ def execute_local_command(cmd: dict) -> bool:
         a = str(payload.get("action", ""))
         if a not in MEDIA_ACTIONS or not shutil.which("playerctl"):
             return False
-        subprocess.run(["playerctl", a], check=False)
-        return True
+        return subprocess.run(["playerctl", a], check=False).returncode == 0
 
     if action == "screenshot":
         binary = first_bin(["grimblast", "spectacle", "flameshot"])
@@ -1129,6 +1130,72 @@ def is_tv_command(cmd: dict) -> bool:
     return a.startswith("tv_") or (a == "input" and (cmd.get("payload") or {}).get("target") == "tv")
 
 
+# El VPS solo sabe que la orden se envió; si aquí falla, se avisa al teléfono
+FAILURE_TEXT = {
+    "open_app": "No pude abrir {} en la laptop: no está instalada o no está permitida.",
+    "close_app": "No pude cerrar {} en la laptop.",
+    "open_folder": "No pude abrir la carpeta {} en la laptop.",
+    "open_url": "No pude abrir ese enlace en la laptop.",
+    "volume": "No pude cambiar el volumen de la laptop.",
+    "volume_delta": "No pude cambiar el volumen de la laptop.",
+    "media": "No hay ningún reproductor activo en la laptop.",
+    "screenshot": "No pude hacer la captura en la laptop.",
+}
+
+
+# ---------- Tapa cerrada: seguir disponible si la laptop está enchufada ----------
+# JEARVIS_LID_AWAKE=ac (por defecto) → solo con cargador; =off → comportamiento normal.
+# Con batería siempre se suspende: no debe quedarse encendida dentro de una mochila.
+LID_MODE = cfg("JEARVIS_LID_AWAKE", "ac").lower()
+
+
+def on_ac_power(root: Path = Path("/sys/class/power_supply")) -> bool:
+    for f in root.glob("*/online"):
+        try:
+            if f.read_text().strip() == "1":
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def lid_closed(root: Path = Path("/proc/acpi/button/lid")) -> bool:
+    for f in root.glob("*/state"):
+        try:
+            return "closed" in f.read_text()
+        except OSError:
+            pass
+    return False
+
+
+def lid_worker():
+    holder = None
+    was_closed = lid_closed()
+    while True:
+        want = on_ac_power()
+        if holder is not None and holder.poll() is not None:
+            holder = None
+        if want and holder is None:
+            # `cat` termina solo al cerrarse la tubería: si el satélite muere, el bloqueo se suelta
+            holder = subprocess.Popen(
+                ["systemd-inhibit", "--what=handle-lid-switch", "--who=J.E.A.R.V.I.S.",
+                 "--why=Disponible con la tapa cerrada (enchufada)", "--mode=block", "cat"],
+                stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            log("💻 Enchufada: seguirá disponible con la tapa cerrada")
+        elif not want and holder is not None:
+            holder.stdin.close()
+            holder.wait(timeout=5)
+            holder = None
+            log("🔋 Con batería: al cerrar la tapa se suspenderá")
+        closed = lid_closed()
+        if closed and not was_closed and holder is not None:
+            # No se suspende, pero tampoco queda la sesión abierta
+            if shutil.which("hyprlock") and subprocess.run(["pgrep", "-x", "hyprlock"], capture_output=True).returncode != 0:
+                detach(["hyprlock"])
+        was_closed = closed
+        time.sleep(3)
+
+
 def main() -> None:
     is_local = SERVER_URL.startswith(("http://127.0.0.1", "http://localhost"))
     if not AUTH_TOKEN:
@@ -1142,6 +1209,8 @@ def main() -> None:
     threading.Thread(target=vision_worker, daemon=True).start()
     threading.Thread(target=tv_worker, daemon=True).start()
     threading.Thread(target=tv_status_worker, daemon=True).start()
+    if LID_MODE == "ac" and shutil.which("systemd-inhibit"):
+        threading.Thread(target=lid_worker, daemon=True).start()
     start_lan_server()
     last_telemetry = 0.0
     interactive = False
@@ -1163,9 +1232,14 @@ def main() -> None:
                     enqueue_tv(cmd)
                     continue
                 try:
-                    execute_local_command(cmd)
+                    ok = execute_local_command(cmd)
                 except Exception as e:
+                    ok = False
                     log(f"❌ Error ejecutando {cmd.get('action')}: {e}")
+                if not ok and cmd.get("action") in FAILURE_TEXT:
+                    p = cmd.get("payload") or {}
+                    what = str(p.get("app") or p.get("folder") or "").strip()[:60]
+                    notify_phone(FAILURE_TEXT[cmd["action"]].format(what), False)
         except KeyboardInterrupt:
             log("\n🛑 Satélite detenido.")
             break

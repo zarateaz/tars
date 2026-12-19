@@ -2,8 +2,8 @@
  * J.E.A.R.V.I.S. // GROUND SATELLITE QUEUE
  * Bridges cloud VPS central intelligence with local hardware (Laptop Hyprland, Audio & Smart TV LAN).
  */
-import fs from "fs";
 import path from "path";
+import { readJson, writeJsonAtomic as writeJson } from "./jsonStore";
 
 const ROOT = process.cwd();
 const SATELLITE_QUEUE_FILE = path.join(ROOT, "satellite_commands.json");
@@ -33,24 +33,27 @@ export interface SatelliteTelemetry {
   lastHeartbeat: string;
 }
 
-function readJson<T>(file: string, fallback: T): T {
-  try {
-    if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, "utf-8")) as T;
-  } catch {
-    /* ignore */
+/** La laptop late cada 10 s; pasados 30 s sin latido se considera apagada o suspendida. */
+const HEARTBEAT_MAX_MS = 30_000;
+
+export const LAPTOP_OFFLINE_REPLY =
+  "Su laptop está apagada o suspendida, señor, así que no he podido hacerlo. En cuanto vuelva a estar en línea, pídamelo de nuevo.";
+
+/** Se lanza al encolar sin laptop: así nadie puede responder "hecho" por algo que no ocurrió. */
+export class SatelliteOfflineError extends Error {
+  constructor() {
+    super(LAPTOP_OFFLINE_REPLY);
+    this.name = "SatelliteOfflineError";
   }
-  return fallback;
 }
 
-function writeJson(file: string, data: unknown): void {
-  try {
-    fs.writeFileSync(file, JSON.stringify(data, null, 2), "utf-8");
-  } catch {
-    /* ignore */
-  }
+export function isSatelliteOnline(): boolean {
+  const t = getSatelliteTelemetry();
+  return Boolean(t && Date.now() - new Date(t.lastHeartbeat).getTime() < HEARTBEAT_MAX_MS);
 }
 
 export function enqueueSatelliteCommand(action: string, payload?: Record<string, any>): SatelliteCommand {
+  if (!isSatelliteOnline()) throw new SatelliteOfflineError();
   const queue = readJson<SatelliteCommand[]>(SATELLITE_QUEUE_FILE, []);
   // Movimientos de trackpad seguidos se suman en uno (evita colas de cientos de eventos)
   const last = queue[queue.length - 1];

@@ -236,17 +236,19 @@ export async function tvBack(): Promise<string> {
 
 export async function tvSendDpad(key: string): Promise<string> {
   const map: Record<string, number> = {
-    up: 19,
-    down: 20,
-    left: 21,
-    right: 22,
-    center: 23,
+    up: 19, arriba: 19,
+    down: 20, abajo: 20,
+    left: 21, izquierda: 21,
+    right: 22, derecha: 22,
+    center: 23, centro: 23, select: 23,
     enter: 23,
     ok: 23,
-    back: 4,
-    home: 3,
+    back: 4, volver: 4, "atrás": 4, atras: 4,
+    home: 3, inicio: 3,
   };
-  const code = map[key.toLowerCase().trim()] || 23;
+  // Antes, cualquier tecla desconocida ("arriba", "volver"...) pulsaba OK
+  const code = map[key.toLowerCase().trim()];
+  if (!code) return `Error: tecla de TV desconocida (${key})`;
   return await runAdb(`shell input keyevent ${code}`);
 }
 
@@ -257,6 +259,7 @@ export async function tvTap(xNorm: number, yNorm: number): Promise<string> {
 }
 
 export async function tvCycleWallpaper(): Promise<string> {
+  if (IS_CLOUD) return "Error: el fondo de la TV solo se cambia desde la laptop.";
   try {
     const { stdout } = await execAsync("python3 /home/zarate/tv/wallpaper_cycler.py --next", { timeout: 8000 });
     return stdout.trim() || "Fondo de pantalla Cyberpunk cambiado en la televisión.";

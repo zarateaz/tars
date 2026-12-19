@@ -1,5 +1,5 @@
-import fs from "fs";
 import path from "path";
+import { readJson, writeJsonAtomic } from "./jsonStore";
 
 const MEMORY_FILE = path.join(process.cwd(), "memory_store.json");
 
@@ -59,23 +59,16 @@ const DEFAULT_MEMORY: MemoryStoreData = {
 };
 
 export function loadMemoryStore(): MemoryStoreData {
-  try {
-    if (!fs.existsSync(MEMORY_FILE)) {
-      fs.writeFileSync(MEMORY_FILE, JSON.stringify(DEFAULT_MEMORY, null, 2), "utf-8");
-      return DEFAULT_MEMORY;
-    }
-    const raw = fs.readFileSync(MEMORY_FILE, "utf-8");
-    const parsed = JSON.parse(raw);
-    return {
-      memories: Array.isArray(parsed.memories) ? parsed.memories : DEFAULT_MEMORY.memories,
-      frequentPatterns: Array.isArray(parsed.frequentPatterns) ? parsed.frequentPatterns : [],
-      emotionalState: parsed.emotionalState || DEFAULT_MEMORY.emotionalState,
-      conversationHistory: Array.isArray(parsed.conversationHistory) ? parsed.conversationHistory : [],
-      lastGameCreated: parsed.lastGameCreated,
-    };
-  } catch {
-    return DEFAULT_MEMORY;
-  }
+  // Copia nueva cada vez: antes se devolvía (y se modificaba) el mismo objeto por defecto
+  const base = structuredClone(DEFAULT_MEMORY);
+  const parsed = readJson<Partial<MemoryStoreData>>(MEMORY_FILE, {});
+  return {
+    memories: Array.isArray(parsed.memories) ? parsed.memories : base.memories,
+    frequentPatterns: Array.isArray(parsed.frequentPatterns) ? parsed.frequentPatterns : [],
+    emotionalState: parsed.emotionalState || base.emotionalState,
+    conversationHistory: Array.isArray(parsed.conversationHistory) ? parsed.conversationHistory : [],
+    lastGameCreated: parsed.lastGameCreated,
+  };
 }
 
 export function recordLastGameCreated(game: Omit<LastGameCreated, "timestamp">): void {
@@ -93,11 +86,7 @@ export function getLastGameCreated(): LastGameCreated | undefined {
 }
 
 export function saveMemoryStore(data: MemoryStoreData): void {
-  try {
-    fs.writeFileSync(MEMORY_FILE, JSON.stringify(data, null, 2), "utf-8");
-  } catch (err) {
-    console.error("Failed to save memory store:", err);
-  }
+  writeJsonAtomic(MEMORY_FILE, data);
 }
 
 function internalAddMemory(

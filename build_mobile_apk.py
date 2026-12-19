@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 J.E.A.R.V.I.S. // ZARATE STARK MARK VIII — NATIVE ANDROID APK COMPILER
-Compiles /home/zarate/jearvis/android-apk into /home/zarate/jearvis/JearvisZarateMobile.apk
+Compila android-apk/ en JearvisZarateMobile.apk
 using aapt2, javac, d8, zipalign, and apksigner.
 """
 
@@ -9,26 +9,22 @@ import os
 import shutil
 import subprocess
 
-BASE_DIR = "/home/zarate/jearvis/android-apk"
+ROOT = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.join(ROOT, "android-apk")
 BUILD_DIR = "/tmp/jearvis_apk_build"
-OUT_APK = "/home/zarate/jearvis/JearvisZarateMobile.apk"
-PUB_APK = "/home/zarate/jearvis/public/JearvisZarateMobile.apk"
+OUT_APK = os.path.join(ROOT, "JearvisZarateMobile.apk")
+PUB_APK = os.path.join(ROOT, "public", "JearvisZarateMobile.apk")
 ANDROID_JAR = "/opt/android-sdk/platforms/android-35/android.jar"
-KEYSTORE = os.path.join(BASE_DIR, "zarate_jearvis.keystore")
-
-# Read DeepSeek API key from /home/zarate/jearvis/.env for offline mobile autonomy
-DEEPSEEK_KEY = ""
-env_path = "/home/zarate/jearvis/.env"
-if os.path.exists(env_path):
-    with open(env_path, "r", encoding="utf-8") as f:
-        for line in f:
-            if line.strip().startswith("DEEPSEEK_API_KEY="):
-                DEEPSEEK_KEY = line.strip().split("=", 1)[1].strip().strip('"').strip("'")
+# Fuera del proyecto: al borrar ~/jearvis se perdió la llave anterior, y sin ella Android no acepta actualizaciones
+KEYSTORE = os.path.expanduser("~/.config/jearvis/zarate_jearvis.keystore")
+os.makedirs(os.path.dirname(KEYSTORE), mode=0o700, exist_ok=True)
 
 if os.path.exists(BUILD_DIR):
     shutil.rmtree(BUILD_DIR)
 
 shutil.copytree(BASE_DIR, BUILD_DIR, ignore=shutil.ignore_patterns("*.bak", "*.keystore"))
+
+shutil.copy2(os.path.join(ROOT, "public", "nucleo.js"), os.path.join(BUILD_DIR, "assets", "nucleo.js"))
 
 # Limpia el marcador de la key en el hud.html de la APK (la key NO se incrusta)
 staged_hud = os.path.join(BUILD_DIR, "assets", "hud.html")

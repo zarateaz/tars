@@ -1,6 +1,6 @@
 import { IS_CLOUD } from "@/lib/system";
 import { markInput } from "@/lib/liveRelay";
-import { enqueueSatelliteCommand } from "@/lib/satelliteQueue";
+import { enqueueSatelliteCommand, SatelliteOfflineError } from "@/lib/satelliteQueue";
 import { NextResponse } from "next/server";
 import fs from "fs";
 import net from "net";
@@ -219,6 +219,9 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ success: false, error: "Acción de entrada no válida" }, { status: 400 });
   } catch (err) {
+    if (err instanceof SatelliteOfflineError) {
+      return NextResponse.json({ success: false, error: err.message, laptopOffline: true }, { status: 503 });
+    }
     return NextResponse.json({ success: false, error: String(err) }, { status: 500 });
   }
 }

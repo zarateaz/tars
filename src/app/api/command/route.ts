@@ -21,6 +21,7 @@ import {
   openFolderInFileManager,
   getSystemStats,
   runCliCommand,
+  IS_CLOUD,
 } from "@/lib/system";
 import { askDeepSeek, ExecutedStep } from "@/lib/deepseek";
 import { synthesizeSpeech, synthesizeSpeechQueue } from "@/lib/tts";
@@ -37,6 +38,7 @@ import {
   handleNotificationConfirmation,
   readAllNotificationsOnDemand,
 } from "@/lib/concierge";
+import { SatelliteOfflineError, getSatelliteTelemetry, isSatelliteOnline } from "@/lib/satelliteQueue";
 import { getFinancialSummary } from "@/lib/financialSentinel";
 import {
   getEpicGreeting,
@@ -271,7 +273,7 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
     if (/\b(fondo|wallpapers?|tema|cyberpunk)\b/i.test(clean) && !/\b(pc|laptop)\b/i.test(clean)) {
       const rep = await tvCycleWallpaper();
       return {
-        reply: `Hecho, señor. Fondo cambiado en la televisión.`,
+        reply: rep.startsWith("Error") ? "No he podido cambiar el fondo de la televisión, señor." : "Hecho, señor. Fondo cambiado en la televisión.",
         action: "tv_wallpaper",
       };
     }
@@ -311,7 +313,7 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
     if (/\b(enciende|encender|enci[eé]ndela|enci[eé]ndelo|prende|prender|pr[eé]ndela|pr[eé]ndelo|activar?|iniciar?|despierta)\b/i.test(clean)) {
       const r = await tvPowerOn();
       return {
-        reply: r.startsWith("Error") ? "La TV no responde por red. Enciéndela con el control remoto, por favor." : "¡Listo! Televisor encendido.",
+        reply: r.startsWith("Error") ? "La televisión no responde por red, señor. Tendrá que encenderla con el control remoto." : IS_CLOUD ? "Encendiendo la televisión. Puede tardar medio minuto; le aviso si no responde." : "Televisión encendida, señor.",
         action: "tv_power_on",
       };
     }
@@ -320,7 +322,7 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
     if (/\b(apaga|apagar|ap[aá]gala|ap[aá]galo|suspender?|duerme)\b/i.test(clean) && !isAudioOrVol) {
       const r = await tvPowerOff();
       return {
-        reply: r.startsWith("Error") ? "No logro conectar con la TV." : r.includes("ya estaba") ? "La televisión ya estaba apagada." : "Televisor apagado.",
+        reply: r.startsWith("Error") ? "No logro conectar con la TV." : r.includes("ya estaba") ? "La televisión ya estaba apagada." : IS_CLOUD ? "Apagando la televisión, señor." : "Televisión apagada.",
         action: "tv_power_off",
       };
     }
@@ -545,7 +547,9 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
   if (/^[¿?]?(?:c[oó]mo\s+est[aá]\s+el\s+clima|qu[eé]\s+clima\s+hace|el\s+clima|temperatura\s+actual)[?.\s]*$/i.test(clean)) {
     const stats = await getSystemStats();
     return {
-      reply: `Actualmente el reporte meteorológico registra ${stats.network.weather}.`,
+      reply: stats.network.weather
+        ? `Ahora mismo, señor: ${stats.network.weather}.`
+        : "No consigo los datos del clima en este momento, señor.",
       action: "weather",
     };
   }
@@ -696,14 +700,14 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
     if (downDelta && downDelta[1]) {
       const amt = parseInt(downDelta[1], 10);
       const res = await changeVolume(-Math.min(100, Math.max(1, amt)));
-      return { reply: getEpicVolume(Math.max(0, 50 - amt)), action: "volume" };
+      return { reply: res.success ? `Volumen reducido un ${amt} por ciento.` : res.message, action: "volume" };
     }
 
     const upDelta = clean.match(/(?:sube|subir|s[uú]bele|aumenta|aumentar|m[aá]s)\s+(?:(?:el\s+)?v[oóu]l[uú]m[eé]n?(?:\s+(?:en|un)?)?)?\s*(\d{1,3})\s*(?:%|por\s*ciento|puntos)?/i);
     if (upDelta && upDelta[1]) {
       const amt = parseInt(upDelta[1], 10);
       const res = await changeVolume(Math.min(100, Math.max(1, amt)));
-      return { reply: getEpicVolume(Math.min(100, 50 + amt)), action: "volume" };
+      return { reply: res.success ? `Volumen aumentado un ${amt} por ciento.` : res.message, action: "volume" };
     }
 
     // Volumen absoluto ("volumen al 70%", "pon el volumen en 80")
@@ -713,43 +717,43 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
     if (volNum && volNum[1]) {
       const pct = parseInt(volNum[1], 10);
       const res = await setVolume(pct);
-      return { reply: getEpicVolume(pct), action: "volume" };
+      return { reply: res.success ? getEpicVolume(pct) : res.message, action: "volume" };
     }
 
     if (/^(sube|subir|s[uú]bele|aumenta|aumentar)\s+(?:el\s+)?v[oóu]l[uú]m[eé]n?$/i.test(clean)) {
       const res = await changeVolume(15);
-      return { reply: getEpicVolume(65), action: "volume" };
+      return { reply: res.success ? "Subiendo el volumen, señor." : res.message, action: "volume" };
     }
 
     if (/^(baja|bajar|b[aá]jale|reduce|reducir)\s+(?:el\s+)?v[oóu]l[uú]m[eé]n?$/i.test(clean)) {
       const res = await changeVolume(-15);
-      return { reply: getEpicVolume(35), action: "volume" };
+      return { reply: res.success ? "Bajando el volumen, señor." : res.message, action: "volume" };
     }
 
     if (/^(silencia|silenciar|mute|quitar?\s+el?\s*sonido|sin\s+sonido)$/i.test(clean)) {
       const res = await toggleMute();
-      return { reply: getEpicMute(true), action: "volume" };
+      return { reply: res.success ? getEpicMute(true) : res.message, action: "volume" };
     }
   }
 
   // 8. Media Controls
   if (/^(pausa\s+la\s+m[uú]sica|reanuda\s+la\s+m[uú]sica)$/i.test(clean)) {
     const res = await mediaControl("play-pause");
-    return { reply: "Reproducción alternada, señor.", action: "media" };
+    return { reply: res.success ? "Reproducción alternada, señor." : res.message, action: "media" };
   }
   if (/^(siguiente\s+canci[oó]n|siguiente\s+pista|pr[oó]xima\s+canci[oó]n)$/i.test(clean)) {
     const res = await mediaControl("next");
-    return { reply: "Pasando a la siguiente pista.", action: "media" };
+    return { reply: res.success ? "Pasando a la siguiente pista." : res.message, action: "media" };
   }
   if (/^(canci[oó]n\s+anterior|pista\s+anterior)$/i.test(clean)) {
     const res = await mediaControl("previous");
-    return { reply: "Regresando a la pista anterior, señor.", action: "media" };
+    return { reply: res.success ? "Regresando a la pista anterior, señor." : res.message, action: "media" };
   }
 
   // 9. Screenshot
   if (/^(captura\s+de\s+pantalla|toma\s+una\s+captura|screenshot)$/i.test(clean)) {
     const res = await takeScreenshot();
-    return { reply: getEpicScreenshot(), action: "screenshot" };
+    return { reply: res.success ? getEpicScreenshot() : res.message, action: "screenshot" };
   }
 
   // 10. System Diagnostics & Health Report
@@ -757,6 +761,16 @@ async function parseLocalIntent(text: string): Promise<LocalIntentResult | null>
     /^(?:estado\s+del\s+sistema|diagn[oó]stico|recursos\s+del\s+sistema|reporte\s+del\s+sistema|reporte\s+de\s+la\s+computadora|c[oó]mo\s+est[aá]\s+(?:el\s+sistema|la\s+computadora|la\s+armadura)|nivel\s+de\s+energ[ií]a)$/i.test(clean) ||
     /^(?:dame\s+un\s+reporte\s+(?:del\s+sistema|de\s+la\s+computadora))$/i.test(clean)
   ) {
+    if (IS_CLOUD) {
+      // Aquí getSystemStats() mide el VPS; el usuario pregunta por su laptop
+      const t = getSatelliteTelemetry();
+      if (!t || !isSatelliteOnline()) {
+        return { reply: "El servidor funciona con normalidad, señor, pero su laptop está apagada o suspendida.", action: "diagnostics" };
+      }
+      const ram = t.ramTotalMb ? Math.round(((t.ramTotalMb - t.ramFreeMb) / t.ramTotalMb) * 100) : 0;
+      const bat = typeof t.batteryPct === "number" ? ` y batería al ${t.batteryPct} por ciento` : "";
+      return { reply: `Su laptop está en línea, señor. Procesador al ${t.cpuPct} por ciento, memoria al ${ram} por ciento${bat}.`, action: "diagnostics" };
+    }
     const stats = await getSystemStats();
     return {
       reply: getEpicDiagnostics({ cpu: stats.cpuPercent, ram: stats.ramPercent, disk: stats.diskPercent }),
@@ -797,8 +811,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: false, error: "Acceso no autorizado: Token J.E.A.R.V.I.S. inválido." }, { status: 401 });
   }
 
+  let wantVoice = true;
   try {
     const body = await req.json();
+    wantVoice = body.voiceOutput !== false;
 
     // Solo hablar (saludo diario de la APK): voz en streaming, sin IA ni historial
     if (body.mode === "say") {
@@ -1114,6 +1130,17 @@ export async function POST(req: Request) {
       memoryStore: loadMemoryStore(),
     });
   } catch (err) {
+    if (err instanceof SatelliteOfflineError) {
+      const audioUrl = wantVoice ? startSpeechStream(err.message) : null;
+      return NextResponse.json({
+        success: true,
+        reply: err.message,
+        action: "laptop_offline",
+        steps: [],
+        audioUrl,
+        audioUrls: audioUrl ? [audioUrl] : [],
+      });
+    }
     return NextResponse.json(
       { success: false, reply: `Error al procesar comando: ${String(err)}` },
       { status: 500 }

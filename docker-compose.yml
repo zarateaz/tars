@@ -23,6 +23,8 @@ services:
       HOSTNAME: 127.0.0.1
       TARS_WORKSPACE: /app/data/workspace
       JARVIS_MODE: cloud
+      TZ: ${TZ:-America/Lima}
+      JARVIS_CITY: ${JARVIS_CITY:-Lima}
       JARVIS_ALLOW_CLI: "false"
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?Falta DEEPSEEK_API_KEY en .env}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-chat}

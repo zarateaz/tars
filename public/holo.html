@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>J.E.A.R.V.I.S. // Holograma</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#holo{width:100%;height:100%;display:block}</style></head>
+<body><canvas id="core" hidden></canvas><canvas id="holo"></canvas>
+<script src="nucleo.js"></script>
+<script>
+// Toca para cambiar de estado; doble toque = pantalla completa. ?estado=SPEAKING fija el inicial.
+const states = ["IDLE", "LISTENING", "THINKING", "SPEAKING"];
+let i = Math.max(0, states.indexOf(new URLSearchParams(location.search).get("estado"))), last = 0;
+const src = document.getElementById("core"), out = document.getElementById("holo"), core = createJarvisCore(src, { scale: 2 });
+out.onclick = () => { i = (i + 1) % states.length; };
+out.ondblclick = () => document.documentElement.requestFullscreen();
+(function loop(ts) { if (ts - last > 32) { last = ts; core.render(states[i], 0); drawJarvisHologram(src, out); } requestAnimationFrame(loop); })(33);
+</script></body></html>

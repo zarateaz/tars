@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
+import { SatelliteOfflineError, isSatelliteOnline } from "@/lib/satelliteQueue";
 import { exec } from "child_process";
 import { promisify } from "util";
-import { setVolume, playMusicOnYouTube, lockScreen } from "@/lib/system";
+import { setVolume, playMusicOnYouTube, lockScreen, IS_CLOUD } from "@/lib/system";
 
 const execAsync = promisify(exec);
 import { tvPowerOn, tvOpenApp, tvProjectHud } from "@/lib/tvControl";
@@ -15,6 +16,8 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const raw = String(body.protocol || "").toLowerCase().trim();
+
+    if (IS_CLOUD && !isSatelliteOnline()) throw new SatelliteOfflineError();
 
     let protocol = raw;
     let reply = "";
@@ -83,6 +86,9 @@ export async function POST(req: Request) {
       audioUrls,
     });
   } catch (err) {
+    if (err instanceof SatelliteOfflineError) {
+      return NextResponse.json({ success: false, error: err.message, laptopOffline: true }, { status: 503 });
+    }
     return NextResponse.json({ success: false, error: String(err) }, { status: 500 });
   }
 }

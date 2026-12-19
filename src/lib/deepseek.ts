@@ -390,7 +390,7 @@ const TOOLS = [
   },
 ];
 
-async function executeToolCall(
+async function runTool(
   name: string,
   args: Record<string, unknown>
 ): Promise<{ step: ExecutedStep; resultString: string }> {
@@ -578,12 +578,10 @@ async function executeToolCall(
       let msg = "Comando ejecutado en la TV.";
       switch (act) {
         case "power_on":
-          await tvPowerOn();
-          msg = "Televisor encendido.";
+          msg = await tvPowerOn();
           break;
         case "power_off":
-          await tvPowerOff();
-          msg = "Televisor apagado.";
+          msg = await tvPowerOff();
           break;
         case "play_pause":
           await tvPlayPause();
@@ -608,8 +606,7 @@ async function executeToolCall(
           msg = "Pantalla de inicio de la TV activada.";
           break;
         case "open_app":
-          await tvOpenApp(param || "youtube");
-          msg = `Aplicación ${param || "youtube"} abierta en la TV.`;
+          msg = await tvOpenApp(param || "youtube");
           break;
         case "search_youtube":
           await tvSearchYouTube(param);
@@ -626,7 +623,7 @@ async function executeToolCall(
       }
       return {
         step: { tool: "tv_control", target: `${act}${param ? ` (${param})` : ""}`, output: msg },
-        resultString: JSON.stringify({ success: true, action: act, message: msg }),
+        resultString: JSON.stringify({ success: !/^(Error|App de TV desconocida)/.test(msg), action: act, message: msg }),
       };
     }
     default:
@@ -637,6 +634,43 @@ async function executeToolCall(
   }
 }
 
+/** Nunca lanza: un fallo se devuelve al modelo como fallo, para que no afirme que funcionó. */
+async function executeToolCall(
+  name: string,
+  args: Record<string, unknown>
+): Promise<{ step: ExecutedStep; resultString: string }> {
+  try {
+    return await runTool(name, args);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return {
+      step: { tool: name, target: "", output: message },
+      resultString: JSON.stringify({ success: false, error: message }),
+    };
+  }
+}
+
+/** Cualquier API compatible: DeepSeek, o el llama-server local (http://127.0.0.1:8080/v1) sin internet. */
+const MODEL_BASE_URL = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/+$/, "");
+
+/** Llamada al modelo con tiempo límite y un reintento (aún no se ha ejecutado nada: es seguro repetir). */
+async function callModel(apiKey: string, payload: unknown): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(`${MODEL_BASE_URL}/chat/completions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(35_000),
+      });
+      if (attempt > 0 || (res.status !== 429 && res.status < 500)) return res;
+    } catch (err) {
+      if (attempt > 0) throw err;
+    }
+    await new Promise((r) => setTimeout(r, 800));
+  }
+}
+
 interface ConversationEntry {
   role: "system" | "user" | "assistant" | "tool";
   content: string | null;
@@ -644,8 +678,6 @@ interface ConversationEntry {
   tool_calls?: any[];
   tool_call_id?: string;
 }
-
-const history: Array<{ role: "user" | "assistant"; content: string }> = [];
 
 export async function askDeepSeek(
   userMessage: string,
@@ -678,11 +710,12 @@ export async function askDeepSeek(
   if (IS_CLOUD) {
     modeDirective += `\n\n[MODO NUBE: estás en un servidor, no en la laptop.
 - Archivos: tus herramientas de archivos SOLO funcionan dentro de tu espacio de trabajo (${CLOUD_WORKSPACE}). Usa rutas RELATIVAS (ej. "notas.txt", "proyectos/juego.html"); nunca /home/zarate.
-- Apps, volumen, multimedia, bloqueo y TV: se envían a la laptop de Zárate y se ejecutan si su laptop está encendida con el satélite activo. Dilo así ("enviado a tu laptop").
+- Apps, volumen, multimedia, bloqueo y TV: se envían a la laptop de Zárate y se ejecutan solo si está encendida. Si la herramienta devuelve error, di claramente que NO se hizo.
 - No puedes ejecutar comandos de terminal ni leer archivos del sistema. Si te lo piden, explícalo con honestidad.]`;
   }
 
-  const dynamicSystemPrompt = `${getPersonaPrompt()}\n${SYSTEM_PROMPT_RULES}${modeDirective}\n\n${buildMemoryContextForPrompt(userMessage)}`;
+  const now = new Date().toLocaleString("es-PE", { dateStyle: "full", timeStyle: "short" });
+  const dynamicSystemPrompt = `${getPersonaPrompt()}\nFecha y hora actuales: ${now}.\n${SYSTEM_PROMPT_RULES}${modeDirective}\n\n${buildMemoryContextForPrompt(userMessage)}`;
 
   const messages: ConversationEntry[] = [
     { role: "system", content: dynamicSystemPrompt },
@@ -703,20 +736,13 @@ export async function askDeepSeek(
   try {
     // Multi-step Autonomous Agent Loop (up to 6 tool-calling rounds)
     for (let stepIdx = 0; stepIdx < 6; stepIdx++) {
-      const res = await fetch("https://api.deepseek.com/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${settings.deepseekApiKey}`,
-        },
-        body: JSON.stringify({
-          model: settings.deepseekModel || "deepseek-chat",
-          messages,
-          tools: TOOLS,
-          tool_choice: toolChoice,
-          max_tokens: 3000,
-          temperature: 0.65,
-        }),
+      const res = await callModel(settings.deepseekApiKey, {
+        model: settings.deepseekModel || "deepseek-chat",
+        messages,
+        tools: TOOLS,
+        tool_choice: toolChoice,
+        max_tokens: 3000,
+        temperature: 0.65,
       });
 
       if (!res.ok) {
@@ -744,14 +770,18 @@ export async function askDeepSeek(
 
         for (const tc of msg.tool_calls) {
           const fnName = tc.function?.name || "";
-          let fnArgs: Record<string, unknown> = {};
+          let fnArgs: Record<string, unknown> | null = null;
           try {
             fnArgs = JSON.parse(tc.function?.arguments || "{}");
           } catch {
-            fnArgs = {};
+            /* argumentos cortados: ejecutar con datos vacíos sería peor que no hacerlo */
           }
-
-          const { step, resultString } = await executeToolCall(fnName, fnArgs);
+          const { step, resultString } = fnArgs
+            ? await executeToolCall(fnName, fnArgs)
+            : {
+                step: { tool: fnName, target: "", output: "Argumentos inválidos" },
+                resultString: JSON.stringify({ success: false, error: "Argumentos JSON inválidos; repite la llamada completa." }),
+              };
           executedSteps.push(step);
 
           messages.push({
@@ -787,12 +817,10 @@ export async function askDeepSeek(
     if (!finalReply) {
       finalReply =
         executedSteps.length > 0
-          ? "Listo, he completado todas las acciones solicitadas."
+          ? `Esto es lo último que hice, señor: ${executedSteps[executedSteps.length - 1].output.slice(0, 160)}`
           : "Enseguida.";
     }
 
-    history.push({ role: "user", content: userMessage });
-    history.push({ role: "assistant", content: finalReply });
     recordUserInteraction(userMessage, finalReply);
 
     return {

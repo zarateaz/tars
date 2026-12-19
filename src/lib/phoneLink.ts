@@ -10,6 +10,7 @@ import path from "path";
 import crypto from "crypto";
 import { spawn } from "child_process";
 import { enqueueSpeech } from "./speechQueue";
+import { readJson, writeJsonAtomic as writeJson } from "./jsonStore";
 
 const ROOT = process.cwd();
 const QUEUE_FILE = path.join(ROOT, "phone_commands.json");
@@ -28,23 +29,6 @@ export interface Reminder {
   text: string;
   time: number; // epoch ms
   done?: boolean;
-}
-
-function readJson<T>(file: string, fallback: T): T {
-  try {
-    if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, "utf-8")) as T;
-  } catch {
-    /* ignore */
-  }
-  return fallback;
-}
-
-function writeJson(file: string, data: unknown): void {
-  try {
-    fs.writeFileSync(file, JSON.stringify(data, null, 2), "utf-8");
-  } catch {
-    /* ignore */
-  }
 }
 
 /* ---------------- Command queue (laptop -> phone) ---------------- */

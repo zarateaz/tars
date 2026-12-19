@@ -606,7 +606,9 @@ let lastIpCheck = 0;
 let cachedPing: string | null = null;
 let lastPingCheck = 0;
 
-let cachedWeather = "🌤️ +24°C";
+let cachedWeather = "";
+/** Ciudad del clima: sin esto, el VPS informaba el tiempo de su centro de datos. */
+const CITY = process.env.JARVIS_CITY || "Lima";
 let lastWeatherCheck = 0;
 
 let cachedTopProcs: Array<{ pid: string; name: string; cpu: string; mem: string }> = [];
@@ -647,7 +649,7 @@ async function getCachedPing(): Promise<string | null> {
   } catch {
     // fallback
   }
-  return cachedPing || "8ms";
+  return cachedPing;
 }
 
 async function getCachedWeather(): Promise<string> {
@@ -656,12 +658,12 @@ async function getCachedWeather(): Promise<string> {
     return cachedWeather;
   }
   try {
-    const res = await fetch("https://wttr.in/?format=%c+%t&lang=es", {
+    const res = await fetch(`https://wttr.in/${encodeURIComponent(CITY)}?format=%C,+%t&lang=es&m`, {
       signal: AbortSignal.timeout(2000),
     });
     if (res.ok) {
       const text = (await res.text()).trim();
-      if (text && !text.includes("Unknown location") && text.length < 30) {
+      if (text && !text.includes("Unknown location") && text.length < 60 && /\d/.test(text)) {
         cachedWeather = text;
         lastWeatherCheck = now;
         return cachedWeather;

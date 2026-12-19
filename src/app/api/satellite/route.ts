@@ -6,6 +6,7 @@ import {
   getSatelliteTelemetry,
   enqueueSatelliteCommand,
   pushSatelliteNotice,
+  SatelliteOfflineError,
 } from "@/lib/satelliteQueue";
 import { wantedSources, isInteractive, storeFrame, storeStatus } from "@/lib/liveRelay";
 
@@ -66,6 +67,9 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ success: true, message: "Satellite state updated" });
   } catch (err) {
+    if (err instanceof SatelliteOfflineError) {
+      return NextResponse.json({ success: false, error: err.message, laptopOffline: true }, { status: 503 });
+    }
     return NextResponse.json({ success: false, error: String(err) }, { status: 500 });
   }
 }

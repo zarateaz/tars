@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { SatelliteOfflineError } from "@/lib/satelliteQueue";
 import { execFile, spawn } from "child_process";
 import { promisify } from "util";
 import { tvOpenUrl, tvSearchYouTube, tvGetVolume } from "@/lib/tvControl";
@@ -98,6 +99,9 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ success: false, error: "Destino no soportado" }, { status: 400 });
   } catch (err) {
+    if (err instanceof SatelliteOfflineError) {
+      return NextResponse.json({ success: false, error: err.message, laptopOffline: true }, { status: 503 });
+    }
     return NextResponse.json({ success: false, error: String(err) }, { status: 500 });
   }
 }
