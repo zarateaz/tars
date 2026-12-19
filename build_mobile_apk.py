@@ -6,6 +6,7 @@ using aapt2, javac, d8, zipalign, and apksigner.
 """
 
 import os
+import re
 import shutil
 import subprocess
 
@@ -33,6 +34,15 @@ with open(staged_hud, "r", encoding="utf-8") as f:
 # SEGURIDAD: ya NO se incrusta la API key de DeepSeek en la APK (cualquiera que
 # descargue la APK podía extraerla). El teléfono habla con el servidor Jarvis.
 hud_content = hud_content.replace("__DEEPSEEK_KEY__", "")
+# URL del servidor ya puesta al instalar: JEARVIS_SERVER_URL o ~/.config/jearvis/server_url (nunca el token)
+server_url = os.environ.get("JEARVIS_SERVER_URL", "").strip()
+url_file = os.path.expanduser("~/.config/jearvis/server_url")
+if not server_url and os.path.exists(url_file):
+    with open(url_file, encoding="utf-8") as f:
+        server_url = f.read().strip()
+if server_url and not re.fullmatch(r"https://[A-Za-z0-9.:-]+", server_url):
+    raise SystemExit("JEARVIS_SERVER_URL debe ser https://servidor, sin ruta")
+hud_content = hud_content.replace("__SERVER_URL__", server_url)
 with open(staged_hud, "w", encoding="utf-8") as f:
     f.write(hud_content)
 

@@ -1410,7 +1410,11 @@ function sanitizeServerUrl(u) {
   if (!/^https?:\/\//i.test(u)) u = (/^(\d+\.){3}\d+(:\d+)?$/.test(u) ? "http://" : "https://") + u;
   return u;
 }
-let primaryServer = sanitizeServerUrl(localStorage.getItem(LS_PRIMARY));
+// La URL se incrusta al compilar (build_mobile_apk.py); no está en el repositorio, que es público
+const BUILD_SERVER_URL = "__SERVER_URL__";
+const DEFAULT_SERVER = /^https?:/.test(BUILD_SERVER_URL) ? BUILD_SERVER_URL : "";
+const savedPrimary = localStorage.getItem(LS_PRIMARY);
+let primaryServer = sanitizeServerUrl(savedPrimary === null ? DEFAULT_SERVER : savedPrimary);
 let lanServer = sanitizeServerUrl(localStorage.getItem(LS_LAN));
 if (/trycloudflare\.com/i.test(primaryServer)) primaryServer = "";
 // Migración: una IP privada guardada como servidor principal pasa a "servidor en casa"
@@ -1493,7 +1497,8 @@ window.onNativeDirectLost = function () {
   setDirect("");
   setTimeout(() => checkHomeLan(true), 4000);
 };
-let isLaptopOnline = false;
+let isLaptopOnline = false; // en realidad: "el servidor responde"
+let laptopAwake = false;    // la laptop (satélite) está encendida de verdad
 let lastLatencyMs = 0;
 let micState = "IDLE";
 let micRms = 0;
@@ -1809,9 +1814,10 @@ async function syncWithLaptop(manual = false) {
     if (data.laptopStats) {
       const cpuVal = data.laptopStats.cpuPercent ?? data.laptopStats.cpuUsage ?? 0;
       const ramVal = data.laptopStats.ramPercent ?? data.laptopStats.ramUsage ?? 0;
-      document.getElementById("pcCpu").innerText = "CPU " + cpuVal + "%";
-      document.getElementById("pcRam").innerText = ramVal + "% (" + data.laptopStats.ramUsedGb + "GB)";
-      document.getElementById("pcBar").style.width = Math.min(100, cpuVal) + "%";
+      laptopAwake = data.laptopStats.online !== false;
+      document.getElementById("pcCpu").innerText = laptopAwake ? "CPU " + cpuVal + "%" : "APAGADA";
+      document.getElementById("pcRam").innerText = laptopAwake ? ramVal + "% (" + data.laptopStats.ramUsedGb + "GB)" : "--";
+      document.getElementById("pcBar").style.width = (laptopAwake ? Math.min(100, cpuVal) : 0) + "%";
     }
     if (data.memoryStore) {
       memoryStore = data.memoryStore;
@@ -1852,6 +1858,10 @@ async function syncWithLaptop(manual = false) {
 
 function markOffline(label) {
   isLaptopOnline = false;
+  laptopAwake = false;
+  document.getElementById("pcCpu").innerText = "SIN DATOS";
+  document.getElementById("pcRam").innerText = "--";
+  document.getElementById("pcBar").style.width = "0%";
   lastBadge.mode = "";
   const dot = document.getElementById("syncDot");
   if (dot) { dot.style.background = label === "TOKEN INVÁLIDO" ? "#ffaa00" : "#ff4d6d"; dot.style.boxShadow = "0 0 8px " + dot.style.background; }
@@ -3235,7 +3245,9 @@ function runDualDiag() {
   const pcCpu = document.getElementById("pcCpu").innerText;
   const pcRam = document.getElementById("pcRam").innerText;
   const msg = "Diagnóstico dual: Spark 30 al " + t.battery + "% de batería, " + t.tempC + " grados, " + (t.ramFreeMb / 1024).toFixed(1) + " GB libres. "
-    + (isLaptopOnline ? ("Laptop en línea (" + lastLatencyMs + "ms) con " + pcCpu + " y RAM al " + pcRam + ".") : "Modo autónomo móvil activo.");
+    + (!isLaptopOnline ? "Sin conexión con el servidor."
+      : laptopAwake ? ("Laptop en línea con " + pcCpu + " y RAM al " + pcRam + ".")
+      : "Servidor en línea; la laptop está apagada o suspendida.");
   appendMsg("jarvis", msg);
   speakReply(msg, null);
 }
@@ -3719,9 +3731,11 @@ function scheduleSync() {
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) { lastServerPick = 0; syncWithLaptop(false); }
 });
-if (!primaryServer && !lanServer) {
+if ((!primaryServer && !lanServer) || !window.getStarkToken()) {
   setTimeout(() => {
-    appendMsg("jarvis", "Bienvenido, señor. Para empezar, configure la URL de su servidor J.E.A.R.V.I.S. y su token en <b>RED</b>.");
+    appendMsg("jarvis", primaryServer || lanServer
+      ? "El servidor ya está configurado. Solo falta el <b>token</b>: péguelo y toque GUARDAR."
+      : "Para empezar, configure la URL de su servidor J.E.A.R.V.I.S. y su token en <b>RED</b>.");
     openMemoryModal();
   }, 600);
 }
@@ -3737,7 +3751,7 @@ function finishBoot() {
   if (b) { b.classList.add("gone"); setTimeout(() => b.remove(), 500); }
 }
 (function runBoot() {
-  const lines = ["▸ NÚCLEO NEURONAL ........ OK", "▸ ENLACE CON EL SERVIDOR .. OK", "▸ SATÉLITE / TV / MÓVIL ... OK", "▸ J.E.A.R.V.I.S. EN LÍNEA"];
+  const lines = ["▸ NÚCLEO NEURONAL ........ OK", (primaryServer || lanServer) ? "▸ SERVIDOR ......... CONECTANDO" : "▸ SERVIDOR .... SIN CONFIGURAR", "▸ J.E.A.R.V.I.S. INICIADO"];
   const box = document.getElementById("bootLines");
   lines.forEach((t, i) => setTimeout(() => {
     if (!box || bootDone) return;
@@ -3756,7 +3770,7 @@ async function dailyGreeting() {
   if (!isLaptopOnline || !activeServer || commandInFlight || micState !== "IDLE") return;
   const h = new Date().getHours();
   const t = h >= 5 && h < 12 ? "Buenos días" : h < 19 && h >= 12 ? "Buenas tardes" : "Buenas noches";
-  const text = t + ", señor. J.E.A.R.V.I.S. en línea. Todos los sistemas operativos.";
+  const text = t + ", señor. J.E.A.R.V.I.S. en línea. " + (laptopAwake ? "Su laptop está conectada." : "Su laptop está apagada o suspendida.");
   try {
     // Un servidor sin voz en streaming trataría el saludo como una orden: entonces no se saluda
     const hr = await fetch(activeServer + "/api/health", { cache: "no-store", signal: AbortSignal.timeout(5000) });
