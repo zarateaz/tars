@@ -55,12 +55,15 @@ Los datos (memoria, recordatorios, finanzas, audio) viven en el volumen Docker `
 ```bash
 cp deploy/jearvis-respaldo.* ~/.config/systemd/user/
 systemctl --user daemon-reload && systemctl --user enable --now jearvis-respaldo.timer
+python3 local/respaldo.py --crear-clave         # una vez: RSA-4096 con la contraseña que usted elija
 python3 local/respaldo.py                       # copia ahora
 python3 local/respaldo.py --listar              # las 30 últimas, en ~/.local/share/jearvis/respaldos
 python3 local/respaldo.py --restaurar <copia>   # guarda antes el estado actual y pide confirmación
 ```
 
 Incluye memoria, recordatorios, finanzas, notificaciones y documentos; no incluye `.env` (claves).
+Las copias van cifradas (AES-256 + RSA-4096, GnuPG). Guarde `~/clave-respaldos-jarvis.asc` en un USB: sin esa clave
+y su contraseña no se pueden abrir. En otra laptop: `gpg --homedir ~/.config/jearvis/gnupg --import <clave>`.
 
 Para migrar tu memoria actual: `docker cp memory_store.json jearvis-core:/app/data/`.
 

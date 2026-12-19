@@ -37,24 +37,46 @@ class Memoria(unittest.TestCase):
 
 class Respaldo(unittest.TestCase):
     DATA = {"success": True, "createdAt": "x", "files": {"memory_store.json": '{"a":"ñ"}'}, "workspace": {"sub/n.txt": "aG9sYQ=="}}
+    def setUp(self):
+        t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup)
+        old = respaldo.GPG_HOME; self.addCleanup(setattr, respaldo, "GPG_HOME", old)
+        respaldo.GPG_HOME = Path(t.name) / "g"
+        self.addCleanup(respaldo.forget_passphrase)
+    def clave(self, p=""): respaldo.generate_key("--batch", "--pinentry-mode", "loopback", "--passphrase", p, interactive=False)
+    def test_sin_clave_no_guarda_en_claro(self):
+        with tempfile.TemporaryDirectory() as t:
+            with self.assertRaisesRegex(respaldo.BackupError, "crear-clave"): respaldo.save(self.DATA, Path(t))
+            self.assertEqual(os.listdir(t), [])
+    def test_detecta_si_la_clave_tiene_contrasena(self):
+        self.clave("cuatro palabras de prueba")
+        self.assertTrue(respaldo.has_passphrase())
+        with tempfile.TemporaryDirectory() as t:
+            out = respaldo.save(self.DATA, Path(t))  # cifrar no pide contraseña
+            r = respaldo.gpg("--batch", "--pinentry-mode", "loopback", "--passphrase", "otra", "--decrypt", out)
+            self.assertNotEqual(r.returncode, 0); self.assertEqual(r.stdout, b"")
     def test_guarda_rota_y_extrae(self):
+        self.clave()
+        self.assertFalse(respaldo.has_passphrase())
         with tempfile.TemporaryDirectory() as t:
             d = Path(t) / "r"; d.mkdir()
-            for i in range(1, 32): (d / f"jearvis-2020-01-{i:02}.json.gz").write_bytes(b"x")
-            (d / "antes-de-restaurar-1.json.gz").write_bytes(b"x")
+            for i in range(1, 32): (d / f"jearvis-2020-01-{i:02}.json.gz.gpg").write_bytes(b"x")
+            (d / "antes-de-restaurar-1.json.gz.gpg").write_bytes(b"x")
             out = respaldo.save(self.DATA, d)
             self.assertEqual(out.stat().st_mode & 0o777, 0o600)
             self.assertEqual(respaldo.load(out), self.DATA)
-            self.assertEqual(len(list(d.glob("jearvis-*.gz"))), 30)
-            self.assertTrue((d / "antes-de-restaurar-1.json.gz").exists())
+            info = respaldo.gpg("--batch", "-v", "--show-session-key", "--decrypt", out).stderr.decode()
+            self.assertRegex(info, r"session key: '9:[0-9A-F]{64}'")  # 9 = AES-256
+            self.assertIn(":4096:1:", respaldo.gpg("--batch", "--with-colons", "--list-keys").stdout.decode())  # RSA-4096
+            self.assertEqual(len(list(d.glob("jearvis-*.gpg"))), 30)
+            self.assertTrue((d / "antes-de-restaurar-1.json.gz.gpg").exists())
             self.assertEqual(respaldo.extract(out, Path(t) / "e"), 2)
             self.assertEqual((Path(t) / "e/documentos/sub/n.txt").read_text(), "hola")
             # Una respuesta vacía no pisa la copia buena del mismo día
             with self.assertRaises(respaldo.BackupError): respaldo.save({"success": True, "files": {}}, d)
             self.assertEqual(respaldo.load(out), self.DATA)
-            mala = respaldo.save({**self.DATA, "workspace": {"../../fuera.txt": "eA=="}}, d, "mala.json.gz")
+            mala = respaldo.save({**self.DATA, "workspace": {"../../fuera.txt": "eA=="}}, d, "mala.json.gz.gpg")
             with self.assertRaises(respaldo.BackupError): respaldo.extract(mala, Path(t) / "e")
-            out.write_bytes(out.read_bytes()[:30])
+            b = bytearray(out.read_bytes()); b[-40] ^= 1; out.write_bytes(b)  # un solo bit cambiado
             with self.assertRaises(respaldo.BackupError): respaldo.load(out)
 
 
